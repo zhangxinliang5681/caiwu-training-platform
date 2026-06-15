@@ -1,0 +1,11 @@
+{
+  "name": "@finlab/api-client",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "generate": "echo 'TODO: openapi-typescript ../../docs/openapi.yaml -o src/schema.ts'"
+  }
+}

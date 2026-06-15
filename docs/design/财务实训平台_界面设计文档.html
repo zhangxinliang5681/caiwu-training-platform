@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>财务实训平台 · 实训操作界面设计文档</title>
+<style>
+  :root{
+    --ink:#1a2233;--sub:#5a6678;--line:#e3e8f0;--bg:#f5f7fb;
+    --brand:#1f5fc4;--brand2:#0e9f6e;--warn:#d97706;--bad:#dc2626;
+    --chip:#eef3fc;--soft:#f8fafd;
+    --fin:#0a4a8f;--finbg:#eaf2fb;--finline:#bcd3ee; /* 仿真财务软件色 */
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    color:var(--ink);background:var(--bg);line-height:1.7;font-size:15px}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 24px 80px}
+  header.cover{background:linear-gradient(135deg,#1f5fc4,#0e9f6e);color:#fff;
+    padding:50px 40px 42px;border-radius:0 0 22px 22px;margin-bottom:30px}
+  .cover h1{margin:0 0 10px;font-size:28px;letter-spacing:1px}
+  .cover .sub{font-size:15.5px;opacity:.94}
+  .tag{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
+    padding:3px 12px;border-radius:20px;font-size:12.5px;margin:10px 6px 0 0}
+  h2{font-size:21px;margin:44px 0 12px;padding-left:13px;border-left:5px solid var(--brand)}
+  h3{font-size:16px;margin:22px 0 8px;color:var(--brand)}
+  p{margin:8px 0}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0;
+    box-shadow:0 1px 3px rgba(20,40,80,.04)}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.4px;background:#fff;border-radius:8px;overflow:hidden}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--chip);font-weight:600;color:#2a3a55}
+  tr:nth-child(even) td{background:var(--soft)}
+  .small{font-size:12.5px;color:var(--sub)}
+  ul{margin:8px 0;padding-left:22px}li{margin:4px 0}
+  .note{background:#fff8ec;border:1px solid #f5d9a8;border-radius:10px;padding:11px 15px;font-size:13.3px;margin:10px 0}
+  .reuse{background:#ecfdf5;border:1px solid #a7e8cf;border-radius:10px;padding:11px 15px;font-size:13.3px;margin:10px 0}
+  .chip{display:inline-block;background:var(--chip);color:var(--brand);border-radius:6px;padding:1px 8px;font-size:12px;margin:1px 2px}
+
+  /* ===== 线框图组件 ===== */
+  .mock{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0;
+    box-shadow:0 4px 16px rgba(20,40,80,.07);background:#fff;font-size:12.5px}
+  /* 现代壳层 */
+  .topbar{display:flex;align-items:center;gap:14px;background:linear-gradient(90deg,#1f5fc4,#2f76d8);
+    color:#fff;padding:9px 16px;font-size:13px}
+  .topbar .ttl{font-weight:700;font-size:14px}
+  .topbar .pill{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);
+    border-radius:14px;padding:2px 10px;font-size:11.5px}
+  .topbar .sp{flex:1}
+  .topbar .btn{background:#fff;color:var(--brand);border-radius:7px;padding:4px 13px;font-weight:600;font-size:12px}
+  .topbar .btn.g{background:#ffd66b;color:#5a3d00}
+  .steps{display:flex;align-items:center;gap:0;background:#f0f5fc;padding:9px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .step{display:flex;align-items:center;gap:6px;color:#90a0b8;font-size:12px}
+  .step .dot{width:18px;height:18px;border-radius:50%;background:#cdd8e8;color:#fff;display:flex;
+    align-items:center;justify-content:center;font-size:11px;font-weight:700}
+  .step.done{color:var(--brand2)} .step.done .dot{background:var(--brand2)}
+  .step.cur{color:var(--brand);font-weight:700} .step.cur .dot{background:var(--brand)}
+  .step .arr{margin:0 10px;color:#c2cee0}
+  .body2{display:flex;min-height:300px}
+  .pane-l{width:230px;border-right:1px solid var(--line);background:var(--soft);padding:12px}
+  .pane-l h5{margin:0 0 8px;font-size:12.5px;color:var(--sub)}
+  .doc-thumb{border:1px dashed #b9c6da;border-radius:7px;background:#fff;padding:18px 8px;text-align:center;
+    color:#8a99b0;margin-bottom:8px;font-size:11.5px}
+  .task-li{display:flex;gap:6px;align-items:flex-start;font-size:11.8px;margin:4px 0;color:#465}
+  .pane-r{flex:1;padding:0;background:#fff}
+  /* 仿真财务软件里子 */
+  .fin{border:1px solid var(--finline)}
+  .fin-h{background:var(--fin);color:#fff;padding:6px 12px;font-size:12.5px;font-weight:600;
+    display:flex;align-items:center;gap:14px}
+  .fin-h .sp{flex:1}
+  .fin-sub{background:var(--finbg);border-bottom:1px solid var(--finline);padding:6px 12px;
+    display:flex;gap:18px;font-size:12px;color:#2a4a72}
+  .ftab{display:flex;gap:0;background:var(--finbg);border-bottom:1px solid var(--finline)}
+  .ftab span{padding:6px 14px;font-size:12px;color:#3a5a82;border-right:1px solid var(--finline);cursor:default}
+  .ftab span.on{background:#fff;color:var(--fin);font-weight:700;border-bottom:2px solid var(--fin)}
+  table.vt{margin:0;border-radius:0;font-size:12px}
+  table.vt th{background:#dcebfb;color:#1a3a60;border-color:var(--finline);padding:6px 9px;text-align:center}
+  table.vt td{border-color:#dde8f4;padding:5px 9px}
+  table.vt td.num{text-align:right;font-variant-numeric:tabular-nums}
+  table.vt .f7{color:var(--brand);font-size:10px;border:1px solid var(--brand);border-radius:3px;padding:0 3px;margin-left:4px}
+  .fin-foot{display:flex;align-items:center;gap:18px;background:var(--finbg);border-top:1px solid var(--finline);
+    padding:7px 12px;font-size:12px}
+  .bal-ok{color:#0a7a4a;font-weight:700} .bal-no{color:var(--bad);font-weight:700}
+  .fin-foot .sp{flex:1}
+  .fin-foot .b{background:var(--fin);color:#fff;border-radius:5px;padding:3px 12px;font-size:11.5px}
+  .fin-foot .b.gh{background:#fff;color:var(--fin);border:1px solid var(--finline)}
+  .pop{border:1px solid var(--finline);border-radius:8px;max-width:360px;margin:6px 0;box-shadow:0 6px 20px rgba(10,40,80,.16)}
+  .pop .ph{background:var(--fin);color:#fff;padding:6px 12px;font-size:12px;font-weight:600}
+  .pop .pi{padding:5px 12px;font-size:12px;border-bottom:1px solid #eef3f9;display:flex;gap:10px}
+  .pop .pi:hover{background:var(--finbg)}
+  .pop .code{color:#888;width:54px}
+  .legend{font-size:11.5px;color:var(--sub);margin-top:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media print{body{background:#fff}.card,.mock,table{box-shadow:none}header.cover{border-radius:0}}
+  @media(max-width:760px){.body2{flex-direction:column}.pane-l{width:auto}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="cover">
+  <h1>实训操作界面设计文档</h1>
+  <div class="sub">学生端从「领取任务」到「提交判分」的全流程界面与交互规范</div>
+  <div>
+    <span class="tag">混合风格：外层教学壳 + 仿真财务软件里子</span>
+    <span class="tag">双区布局</span>
+    <span class="tag">步骤闭环导航</span>
+    <span class="tag">引导/考核 双模式</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+<h2>一、设计总原则（混合风格定调）</h2>
+<div class="card">
+<table>
+<tr><th>层</th><th>风格</th><th>目的</th></tr>
+<tr><td><b>外层教学壳</b><br>顶部任务条 / 步骤导航 / 资料区 / 提示 / 判分结果</td><td>现代化（蓝绿渐变、圆角、卡片、友好提示）</td><td>降低上手门槛，引导学生按闭环走，过程可视</td></tr>
+<tr><td><b>操作区里子</b><br>凭证录入 / 账簿 / 报表 / 申报</td><td>高仿真（财务蓝表头、密集表格、网格线、F7 参照）</td><td>贴近用友/金蝶真实软件，学生毕业即上手</td></tr>
+</table>
+<p class="small">下面每一屏的线框图，<b>深蓝表格区 = 仿真里子</b>，<b>蓝绿条/卡片 = 现代壳</b>，两者在同一屏并存。</p>
+</div>
+
+<h2>二、整体框架：一屏看懂</h2>
+<p>所有实训操作共用同一个框架：<b>顶部任务条 → 步骤导航 → 左资料区 + 右操作区</b>。操作区内容随当前步骤切换。</p>
+<div class="mock">
+  <div class="topbar">
+    <span class="ttl">📘 工业企业会计综合实训（3月）</span>
+    <span class="pill">期间 2026-03</span>
+    <span class="pill">岗位 制单员</span>
+    <span class="pill" style="background:#ffd66b;color:#5a3d00;border:none">练习模式</span>
+    <span class="sp"></span>
+    <span class="pill">⏱ 00:42:10</span>
+    <span class="pill">进度 43%</span>
+    <span class="btn gh" style="background:rgba(255,255,255,.2);color:#fff">暂存</span>
+    <span class="btn g">提交判分</span>
+  </div>
+  <div class="steps">
+    <div class="step done"><span class="dot">✓</span>建账</div><span class="arr">›</span>
+    <div class="step cur"><span class="dot">2</span>填制凭证</div><span class="arr">›</span>
+    <div class="step"><span class="dot">3</span>审核</div><span class="arr">›</span>
+    <div class="step"><span class="dot">4</span>记账</div><span class="arr">›</span>
+    <div class="step"><span class="dot">5</span>期末结转</div><span class="arr">›</span>
+    <div class="step"><span class="dot">6</span>出报表</div><span class="arr">›</span>
+    <div class="step"><span class="dot">7</span>纳税申报</div>
+  </div>
+  <div class="body2">
+    <div class="pane-l">
+      <h5>📂 实训资料（做题依据）</h5>
+      <div class="doc-thumb">🧾 销售增值税专用发票<br><span style="font-size:10px">点击放大</span></div>
+      <div class="doc-thumb">🏦 银行收款回单</div>
+      <h5 style="margin-top:10px">✅ 任务清单</h5>
+      <div class="task-li">☑ 3/1 赊销产品一批</div>
+      <div class="task-li">☐ 3/5 收到货款存入银行</div>
+      <div class="task-li">☐ 3/8 采购原材料</div>
+      <div class="legend">〔← 可折叠，给操作区让空间〕</div>
+    </div>
+    <div class="pane-r">
+      <div style="padding:10px 12px;color:#8a99b0;font-size:12px;border-bottom:1px solid var(--line)">↓ 右侧操作区随步骤切换（下节逐屏展开）</div>
+      <div style="padding:24px;text-align:center;color:#aab6c8">［ 当前步骤：填制凭证 → 见第四节 ］</div>
+    </div>
+  </div>
+</div>
+<div class="note">⚠️ <b>步骤解锁规则</b>：未填凭证不能记账、未记账不能出报表——步骤条按业务逻辑顺序解锁，置灰未达步骤。这既防错，也把"数据闭环"变成学生看得见的路径。</div>
+
+<h2>三、入口：学生工作台</h2>
+<p>学生登录后先看到「待做实训」列表，<b>教师发布的题</b>和<b>系统自带模拟题</b>在这里统一呈现为一张张任务卡。</p>
+<div class="card">
+<table>
+<tr><th>实训任务</th><th>来源</th><th>行业/难度</th><th>模式</th><th>截止</th><th>状态</th><th></th></tr>
+<tr><td>工业企业会计综合实训（3月）</td><td><span class="chip">教师发布</span></td><td>工业 ★★★</td><td>练习</td><td>06-20</td><td>进行中 43%</td><td>[继续]</td></tr>
+<tr><td>出纳实务·银行对账</td><td><span class="chip">系统自带</span></td><td>通用 ★★</td><td>考核</td><td>06-18</td><td>未开始</td><td>[开始]</td></tr>
+<tr><td>增值税纳税申报实训</td><td><span class="chip">教师发布</span></td><td>商业 ★★★</td><td>考核</td><td>已结束</td><td>已完成 92分</td><td>[查看]</td></tr>
+</table>
+<p class="small">卡片信息：任务名 · 来源 · 行业 · 难度 · 模式（练习/考核）· 截止 · 状态/得分 · 操作按钮。点「开始/继续」进入第二节的操作框架。</p>
+</div>
+
+<h2>四、核心屏：凭证录入（90% 操作都在这）</h2>
+<p>这是整个平台做得最像真软件、也最关键的一屏。凭证头 + 分录表 + 底部实时借贷校验。</p>
+<div class="mock fin">
+  <div class="fin-h">📝 填制记账凭证 <span class="sp"></span><span style="font-weight:400;font-size:11.5px">第 3 张 / 共 8 张</span></div>
+  <div class="fin-sub">凭证字：记 &nbsp;｜&nbsp; 凭证号：<b>0003</b> &nbsp;｜&nbsp; 日期：2026-03-01 &nbsp;｜&nbsp; 附单据：<b>2</b> 张</div>
+  <table class="vt">
+    <tr><th style="width:30px">#</th><th>摘要</th><th>会计科目</th><th style="width:110px">借方金额</th><th style="width:110px">贷方金额</th><th style="width:34px"></th></tr>
+    <tr><td style="text-align:center">1</td><td>赊销产品</td><td>1122 应收账款 <span class="f7">F7</span></td><td class="num">113,000.00</td><td class="num"></td><td style="text-align:center;color:#bbb">✕</td></tr>
+    <tr><td style="text-align:center">2</td><td>赊销产品</td><td>6001 主营业务收入 <span class="f7">F7</span></td><td class="num"></td><td class="num">100,000.00</td><td style="text-align:center;color:#bbb">✕</td></tr>
+    <tr><td style="text-align:center">3</td><td>赊销产品</td><td>2221 应交税费—销项税额 <span class="f7">F7</span></td><td class="num"></td><td class="num">13,000.00</td><td style="text-align:center;color:#bbb">✕</td></tr>
+    <tr><td style="text-align:center;color:#aaccee">+</td><td colspan="5" style="color:#7aa3d0">＋ 增加分录行</td></tr>
+  </table>
+  <div class="fin-foot">
+    <span>合计（大写）：壹拾壹万叁仟元整</span><span class="sp"></span>
+    <span>借 <b>113,000.00</b></span><span>贷 <b>113,000.00</b></span>
+    <span class="bal-ok">● 借贷平衡 ✓</span>
+    <span class="b gh">上一张</span><span class="b gh">下一张</span><span class="b">保存凭证</span>
+  </div>
+</div>
+<div class="legend">不平衡时底部变红：<span class="bal-no">● 借贷不平 差额 13,000.00 ✗</span>，且「保存凭证」禁用。</div>
+
+<h3>交互规范</h3>
+<div class="card">
+<table>
+<tr><th>交互点</th><th>规范</th></tr>
+<tr><td>科目录入</td><td>支持直接输编码/拼音简码，或点 <span class="chip">F7</span> 弹科目参照窗（见下节）。必须选到末级科目</td></tr>
+<tr><td>分录行</td><td>可任意增/删行；金额借贷二选一，不能同行同时填</td></tr>
+<tr><td><b>借贷平衡校验</b></td><td>底部实时累计借/贷合计；<b>不平不让保存</b>（按钮禁用 + 红色差额提示）</td></tr>
+<tr><td>大写金额</td><td>根据合计自动生成中文大写</td></tr>
+<tr><td>暂存 / 草稿</td><td>未完成可暂存，含自动保存（防机房断电丢数据）</td></tr>
+<tr><td>辅助核算</td><td>选到「应收账款」等科目时，弹出要求选客户/部门/项目（按科目配置）</td></tr>
+<tr><td>红冲</td><td>已记账凭证不能直接改，提供「红字冲销」生成反向凭证（教学考点）</td></tr>
+</table>
+</div>
+
+<h2>五、F7 科目参照窗（仿用友经典交互）</h2>
+<div class="grid2">
+  <div>
+    <div class="pop">
+      <div class="ph">🔍 选择会计科目</div>
+      <div class="pi"><input style="width:100%;border:1px solid var(--finline);border-radius:5px;padding:3px 6px;font-size:12px" placeholder="输入编码/名称/拼音简码搜索…"></div>
+      <div class="pi"><span class="code">1001</span>库存现金</div>
+      <div class="pi"><span class="code">1002</span>银行存款</div>
+      <div class="pi" style="background:var(--finbg)"><span class="code">1122</span>应收账款 ◀ 选中</div>
+      <div class="pi"><span class="code">6001</span>主营业务收入</div>
+      <div class="pi"><span class="code">2221</span>应交税费</div>
+    </div>
+  </div>
+  <div class="card" style="margin:14px 0">
+    <h3 style="margin-top:0">规范</h3>
+    <ul class="small">
+      <li>支持编码 / 中文 / 拼音简码 模糊搜索</li>
+      <li>科目树形展开，只能选<b>末级科目</b>（非末级置灰）</li>
+      <li>键盘可上下选择 + 回车确认（贴近真软件效率操作）</li>
+      <li>科目表由「建账」步骤设定，参照窗只读取本账套科目</li>
+    </ul>
+  </div>
+</div>
+
+<h2>六、其余操作屏（结构一致，逐屏说明）</h2>
+
+<h3>① 建账</h3>
+<div class="card small">设置会计科目（从行业模板导入或自建）→ 录入科目期初余额 → <b>期初试算平衡</b>（借方合计＝贷方合计，绿勾才能进下一步）。界面：左模板/科目树，右期初余额录入表，底部平衡校验条（同凭证屏）。</div>
+
+<h3>② 审核 & ③ 记账</h3>
+<div class="card small">
+<b>审核</b>：凭证列表勾选 → 审核通过/退回。<b>不相容职务分离</b>——制单人不能审核自己的凭证（教学可配置开关）。<br>
+<b>记账</b>：一键过账，凭证数据汇总进账簿；<b>记账后凭证锁定</b>，要改须先「反记账」（考点）。界面：凭证列表 + 状态标签（已录入/已审核/已记账）。
+</div>
+
+<h3>④ 账簿查询</h3>
+<div class="mock fin">
+  <div class="ftab"><span class="on">总账</span><span>明细账</span><span>现金/银行日记账</span><span>科目余额表</span></div>
+  <table class="vt">
+    <tr><th>日期</th><th>凭证号</th><th>摘要</th><th>借方</th><th>贷方</th><th>方向</th><th>余额</th></tr>
+    <tr><td>03-01</td><td>记-0003</td><td>赊销产品</td><td class="num">113,000.00</td><td class="num"></td><td style="text-align:center">借</td><td class="num">113,000.00</td></tr>
+    <tr><td>03-05</td><td>记-0005</td><td>收到货款</td><td class="num"></td><td class="num">113,000.00</td><td style="text-align:center">平</td><td class="num">0.00</td></tr>
+  </table>
+</div>
+<div class="legend">账簿数据全部由已记账凭证<b>实时汇总</b>，学生改一笔凭证→记账→账簿/报表联动变化（数据闭环）。</div>
+
+<h3>⑤ 期末结转 & ⑥ 报表</h3>
+<div class="card small">
+<b>期末</b>：计提折旧/摊销、结转损益、期末结账（向导式，每步生成凭证）。<br>
+<b>报表</b>：资产负债表 / 利润表 / 现金流量表，<b>自动取数</b>；带勾稽校验提示（资产＝负债＋所有者权益，不平标红）。界面：报表 Tab + 取数明细可下钻到科目。
+</div>
+
+<h3>⑦ 纳税申报</h3>
+<div class="card small">增值税 / 企业所得税 / 个税 申报表填制，数据从账簿取数；可演示「算税→生成申报表→申报→缴款→完税凭证」操作闭环。<span class="reuse" style="display:inline-block;margin:4px 0 0">可直接复用你 <span class="chip">AI财税大脑</span> 已有的申报缴款闭环与操作留痕。</span></div>
+
+<h2>七、提交与判分结果屏</h2>
+<div class="card">
+<p>学生点「提交判分」→ 确认 → 系统按标准答案集多维比对 → 结果页：</p>
+<ul class="small">
+<li><b>总分 + 各维度得分</b>（凭证/账簿/报表/规范，雷达或条形图）</li>
+<li><b>错误定位清单</b>：可点击跳转到出错处，如「第 3 张凭证 贷方科目错误，应为 6001 主营业务收入」</li>
+<li><b>练习模式</b>：允许查看提示、订正后重新提交；<b>考核模式</b>：提交即锁定，等教师复核</li>
+<li>教师可在此基础上<b>人工复核改分</b>（复用 finpy 待批改回写机制）</li>
+</ul>
+</div>
+
+<h2>八、双模式的界面差异</h2>
+<div class="card">
+<table>
+<tr><th></th><th>引导/练习模式</th><th>考核模式</th></tr>
+<tr><td>顶部标签</td><td>黄色「练习模式」</td><td>红色「考核模式」</td></tr>
+<tr><td>实时提示</td><td>有（错误即时标注、可看分录提示）</td><td>无</td></tr>
+<tr><td>计时</td><td>仅记录，不限制</td><td>倒计时，到点自动提交</td></tr>
+<tr><td>查看参考答案</td><td>允许</td><td>禁止</td></tr>
+<tr><td>提交后</td><td>可订正重交</td><td>锁定，等判分/复核</td></tr>
+</table>
+</div>
+
+<h2>九、视觉规范速查</h2>
+<div class="card">
+<table>
+<tr><th>元素</th><th>规范</th></tr>
+<tr><td>壳层主色</td><td>蓝绿渐变 #1f5fc4 → #0e9f6e（与建设方案一致）</td></tr>
+<tr><td>操作区表头</td><td>财务深蓝 #0a4a8f，浅蓝底 #eaf2fb，网格线 #bcd3ee</td></tr>
+<tr><td>金额列</td><td>右对齐、等宽数字、千分位</td></tr>
+<tr><td>状态色</td><td>平衡/通过 绿 #0a7a4a；不平/错误 红 #dc2626；提示 橙 #d97706</td></tr>
+<tr><td>表格密度</td><td>操作区行高紧凑（贴近真软件）；壳层卡片宽松（友好）</td></tr>
+<tr><td>字号</td><td>操作区表格 12–13px；正文 14–15px</td></tr>
+</table>
+</div>
+
+<div class="reuse">
+<b>与现有成果的衔接</b>：本设计的操作区逻辑大量可复用——凭证录入+借贷校验+账簿报表来自 <span class="chip">汽车离合器AI-MES系统</span> 的会计引擎；纳税申报屏来自 <span class="chip">AI财税大脑</span>；判分回写/待批改来自 <span class="chip">金融大数据Python实训平台</span>。本文档新增的主要是「学生操作壳 + 步骤闭环导航 + F7 参照 + 判分结果屏」这套交互外衣。
+</div>
+
+<p class="small" style="margin-top:38px;text-align:center;color:#9aa7bc">— 实训操作界面设计文档 V1.0 · 完 —</p>
+
+</div>
+</body>
+</html>

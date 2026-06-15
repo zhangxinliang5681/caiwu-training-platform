@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: finlab
+  profiles:
+    active: dev
+# datasource / flyway / redis 待 S0 联调时填（dev/prod profile）
+server:
+  port: 8080

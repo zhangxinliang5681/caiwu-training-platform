@@ -1,0 +1,14 @@
+{
+  "name": "finlab-monorepo",
+  "version": "0.0.1",
+  "private": true,
+  "description": "财务综合实训平台 monorepo（前端 apps/web + 后端 apps/api + packages）",
+  "scripts": {
+    "dev:web": "pnpm --filter @finlab/web dev",
+    "build:web": "pnpm --filter @finlab/web build",
+    "test:web": "pnpm --filter @finlab/web test",
+    "build:api": "mvn -f apps/api/pom.xml -B package",
+    "test:api": "mvn -f apps/api/pom.xml -B test",
+    "verify": "bash scripts/verify.sh"
+  }
+}

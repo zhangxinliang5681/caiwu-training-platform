@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.2.5</version>
+    <relativePath/>
+  </parent>
+  <groupId>com.finlab</groupId>
+  <artifactId>finlab-parent</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>finlab-parent</name>
+  <description>财务综合实训平台 后端（Maven 多模块）</description>
+
+  <properties>
+    <java.version>17</java.version>
+    <archunit.version>1.3.0</archunit.version>
+  </properties>
+
+  <modules>
+    <module>finlab-common</module>
+    <module>finlab-accounting-api</module>
+    <module>finlab-accounting-core</module>
+    <module>finlab-iam</module>
+    <module>finlab-grading</module>
+    <module>finlab-tax</module>
+    <module>finlab-training</module>
+    <module>finlab-teaching</module>
+    <module>finlab-bootstrap</module>
+  </modules>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency><groupId>com.finlab</groupId><artifactId>finlab-common</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.finlab</groupId><artifactId>finlab-accounting-api</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.finlab</groupId><artifactId>finlab-accounting-core</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.finlab</groupId><artifactId>finlab-iam</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.finlab</groupId><artifactId>finlab-grading</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.finlab</groupId><artifactId>finlab-tax</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.finlab</groupId><artifactId>finlab-training</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.finlab</groupId><artifactId>finlab-teaching</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit-junit5</artifactId><version>${archunit.version}</version><scope>test</scope></dependency>
+    </dependencies>
+  </dependencyManagement>
+</project>

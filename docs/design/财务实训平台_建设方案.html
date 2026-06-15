@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>财务综合实训平台 · 建设方案与实施路线图</title>
+<style>
+  :root{
+    --ink:#1a2233; --sub:#5a6678; --line:#e3e8f0; --bg:#f5f7fb;
+    --brand:#1f5fc4; --brand2:#0e9f6e; --warn:#d97706; --bad:#dc2626;
+    --chip:#eef3fc; --soft:#f8fafd;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    color:var(--ink);background:var(--bg);line-height:1.7;font-size:15px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px 80px}
+  header.cover{background:linear-gradient(135deg,#1f5fc4,#0e9f6e);color:#fff;
+    padding:54px 40px 46px;border-radius:0 0 22px 22px;margin-bottom:34px}
+  .cover h1{margin:0 0 10px;font-size:30px;letter-spacing:1px}
+  .cover .sub{font-size:16px;opacity:.94}
+  .cover .meta{margin-top:18px;font-size:13px;opacity:.85}
+  .tag{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
+    padding:3px 12px;border-radius:20px;font-size:12.5px;margin:4px 6px 0 0}
+  h2{font-size:21px;margin:42px 0 14px;padding-left:13px;border-left:5px solid var(--brand)}
+  h3{font-size:16.5px;margin:24px 0 10px;color:var(--brand)}
+  p{margin:8px 0}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:14px 0;
+    box-shadow:0 1px 3px rgba(20,40,80,.04)}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.7px;background:#fff;
+    border-radius:10px;overflow:hidden}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:var(--chip);font-weight:600;color:#2a3a55}
+  tr:nth-child(even) td{background:var(--soft)}
+  .chip{display:inline-block;background:var(--chip);color:var(--brand);border-radius:6px;
+    padding:1px 8px;font-size:12.5px;margin:1px 2px}
+  .ok{color:var(--brand2);font-weight:600}
+  .flow{background:#0f1729;color:#cfe0ff;border-radius:12px;padding:18px 20px;font-family:Consolas,monospace;
+    font-size:13px;line-height:1.9;overflow-x:auto}
+  .flow b{color:#7fd7ff}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .mod{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+  .mod .ic{font-size:22px}
+  .mod h4{margin:6px 0 6px;font-size:15px}
+  .mod p{font-size:13px;color:var(--sub);margin:4px 0}
+  .phase{border-left:3px solid var(--brand);padding:4px 0 4px 20px;margin:0 0 6px;position:relative}
+  .phase::before{content:"";position:absolute;left:-8px;top:8px;width:13px;height:13px;
+    border-radius:50%;background:var(--brand);border:3px solid #fff;box-shadow:0 0 0 1px var(--brand)}
+  .phase .t{font-weight:700;font-size:15px}
+  .phase .w{font-size:12.5px;color:var(--warn);font-weight:600}
+  .note{background:#fff8ec;border:1px solid #f5d9a8;border-radius:10px;padding:12px 16px;font-size:13.5px}
+  .reuse{background:#ecfdf5;border:1px solid #a7e8cf;border-radius:10px;padding:12px 16px;font-size:13.5px}
+  ul{margin:8px 0;padding-left:22px}li{margin:4px 0}
+  .small{font-size:12.5px;color:var(--sub)}
+  @media print{body{background:#fff}.card,table,.mod{box-shadow:none}header.cover{border-radius:0}}
+  @media(max-width:720px){.grid,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="cover">
+  <h1>财务综合实训平台 · 建设方案与实施路线图</h1>
+  <div class="sub">对标 网中网 · 用友 · 金蝶 ｜ 面向职校财会专业 · 真实多人教学 · 全科目综合实训</div>
+  <div>
+    <span class="tag">B/S 架构 · 多用户在线</span>
+    <span class="tag">会计核算引擎</span>
+    <span class="tag">岗位分工 RBAC</span>
+    <span class="tag">自动判分</span>
+    <span class="tag">业财数据闭环</span>
+  </div>
+  <div class="meta">编制日期：2026-06 ｜ 版本：V1.0 ｜ 文档性质：内部建设方案（可汇报）</div>
+</header>
+
+<div class="wrap">
+
+<h2>一、项目定位</h2>
+<div class="card">
+<p>本平台<b>不是再造一套用友/金蝶财务软件</b>，而是建设一个<b>"做中学、做中评"</b>的财会实训系统。核心公式：</p>
+<p style="text-align:center;font-size:16px;margin:16px 0">
+<b>用友/金蝶的业务内核</b> ＋ <b>网中网的教学组织与自动判分</b> ＝ 财务综合实训平台</p>
+<table>
+<tr><th>参考对象</th><th>本质</th><th>本平台借鉴重点</th></tr>
+<tr><td><b>网中网</b></td><td>会计实训 + 自动判分系统（主参考）</td><td>实训任务组织、岗位分工、标准答案比对评分、分行业案例</td></tr>
+<tr><td><b>用友 U8 / 金蝶 K3</b></td><td>真实财务软件</td><td>凭证→账簿→报表的业务逻辑标准、操作 UI 范式</td></tr>
+</table>
+<p class="small">目标用户：财会专业学生（实训操作）、专业教师（布置/批改/统计）、教学管理者（课程/数据）。使用场景：机房整班同时在线实训、自动判分、过程留痕。</p>
+</div>
+
+<h2>二、总体架构</h2>
+<div class="card">
+<div class="flow">
+┌─────────────── <b>三端（浏览器 B/S）</b> ───────────────┐
+│  学生端           教师端              管理端            │
+│  做实训/提交      布置/批改/统计      用户/课程/题库    │
+└───────────────────────┬───────────────────────────────┘
+                        │ HTTPS / REST API + JWT
+┌───────────────────────┴───────────────────────────────┐
+│                  <b>应用服务层（后端）</b>                     │
+│  ① 会计核算引擎(心脏)  ② 实训业务模块  ③ 教学管理        │
+│  ④ 自动判分引擎        ⑤ 用户/岗位RBAC ⑥ 留痕/统计       │
+└───────────────────────┬───────────────────────────────┘
+            ┌───────────┴───────────┐
+       <b>MySQL</b>(业务/账套/凭证)   <b>Redis</b>(会话/缓存/防并发)
+</div>
+<p class="small">采用<b>前后端分离</b>：前端独立部署，后端提供 API。每个学生拥有独立"账套"数据隔离；会计记账操作必须走<b>数据库事务</b>保证借贷平衡，这是与你之前 localStorage 单文件 demo 最本质的区别。</p>
+</div>
+
+<h2>三、技术栈选型（含理由）</h2>
+<div class="card">
+<table>
+<tr><th>层</th><th>推荐技术</th><th>选型理由</th></tr>
+<tr><td>前端</td><td>Vue 3 + Vite + Element Plus + Pinia</td><td>Element Plus 的表格/表单组件极适合财务这种"密集表格"界面；Vue 在国内财务软件生态最普及，学生就业对口</td></tr>
+<tr><td>后端</td><td><b>Spring Boot + MyBatis-Plus</b></td><td>用友/金蝶皆 Java 系，事务管理成熟（会计必须强事务）；职校就业方向匹配，便于后续招人维护</td></tr>
+<tr><td>数据库</td><td>MySQL 8（主）+ Redis（缓存/会话）</td><td>开源免费、校内可控；Redis 做登录态与整班并发缓冲</td></tr>
+<tr><td>鉴权</td><td>JWT + Spring Security（按角色+岗位授权）</td><td>支撑学生/教师/管理三端 + 制单/审核/记账/出纳/主管多岗位</td></tr>
+<tr><td>部署</td><td>Docker Compose，校内服务器或云主机</td><td>一条命令拉起全栈，便于机房交付与迁移</td></tr>
+<tr><td>报表导出</td><td>EasyExcel / 前端打印</td><td>账簿、报表导出 Excel / PDF，符合实训交付习惯</td></tr>
+</table>
+<div class="note">⚠️ <b>关键约束</b>：会计核算的每一次"记账"都涉及多表写入（凭证表 + 账簿余额表），必须用事务包裹，失败回滚。这是单文件前端无法保证的，也是必须上后端的根本原因。</div>
+</div>
+
+<h2>四、系统模块拆分</h2>
+<div class="grid">
+  <div class="mod"><div class="ic">⚙️</div><h4>① 会计核算引擎（心脏）</h4>
+    <p>COA 科目表（含辅助核算）、凭证引擎（借贷平衡校验/审核/记账/反记账）、账簿（总账/明细账/日记账/科目余额表）、期末（计提折旧摊销/结转损益/结账/试算平衡）、三大报表实时汇总。</p></div>
+  <div class="mod"><div class="ic">📋</div><h4>② 实训业务模块</h4>
+    <p>建账实训、出纳实训、手工账全流程、成本核算、纳税申报、财务管理分析、分行业综合案例（工业/商业/服务业）。每个实训 = 一套独立账套 + 原始单据 + 标准答案。</p></div>
+  <div class="mod"><div class="ic">🎓</div><h4>③ 教学管理</h4>
+    <p>班级、实训任务发布、进度看板、题库/案例库、复核与人工改分、成绩单与统计分析、错题归集。（可复用你 finpy demo 的 GRADE_QUEUE 待批改机制）</p></div>
+  <div class="mod"><div class="ic">✅</div><h4>④ 自动判分引擎</h4>
+    <p>按"标准答案集"多维比对：凭证科目/方向/金额/摘要、账簿余额、报表勾稽。加权给分 + 错误定位提示，支持教师二次复核。</p></div>
+  <div class="mod"><div class="ic">🔐</div><h4>⑤ 用户与岗位 RBAC</h4>
+    <p>三端角色 + 财务岗位（制单/审核/出纳/记账/主管），不相容职务分离；可单人扮演多岗位做综合实训。（复用 aishuiwu 的 allowed()/操作拦截思路）</p></div>
+  <div class="mod"><div class="ic">🧾</div><h4>⑥ 操作留痕与统计</h4>
+    <p>每步操作日志（谁/何时/做了什么），用于过程性评价、防作弊、教师查看学生操作轨迹。（复用 aishuiwu 的 opslog）</p></div>
+</div>
+
+<h2>五、全科目实训内容地图（对标网中网完整版）</h2>
+<div class="card">
+<table>
+<tr><th>实训模块</th><th>核心内容</th><th>主要考点 / 判分点</th><th>对标</th></tr>
+<tr><td>会计基础 / 建账</td><td>设置科目、录入期初余额、期初试算平衡</td><td>科目设置正确、期初配平</td><td>网中网</td></tr>
+<tr><td>出纳实训</td><td>现金/银行日记账、银行对账、编制余额调节表</td><td>账实相符、调节表平衡</td><td>网中网</td></tr>
+<tr><td>手工账全流程</td><td>填制凭证→审核→记账→登账→期末结转→出报表</td><td>凭证准确率、账账相符、报表勾稽</td><td>网中网/用友</td></tr>
+<tr><td>成本核算</td><td>费用归集与分配、生产成本结转、产品成本计算</td><td>分配方法、结转金额</td><td>网中网</td></tr>
+<tr><td>纳税申报</td><td>增值税 / 企业所得税 / 个税 计算与申报表填制</td><td>计税正确、申报表勾稽</td><td>网中网（你 aishuiwu 已有积累）</td></tr>
+<tr><td>财务管理分析</td><td>财务比率、报表分析、本量利、简单预算</td><td>指标计算、结论合理</td><td>网中网</td></tr>
+<tr><td>分行业综合实训</td><td>工业 / 商业 / 服务业 一个月完整业务包</td><td>全流程综合得分</td><td>网中网综合版</td></tr>
+<tr><td>电算化操作</td><td>模拟用友/金蝶界面完成账务处理</td><td>操作规范、结果正确</td><td>用友/金蝶</td></tr>
+</table>
+<p class="small">建议把"分行业综合实训"做成平台的旗舰功能——它把上面所有模块串成一条完整业务链，最能体现你一贯强调的<b>数据闭环</b>。</p>
+</div>
+
+<h2>六、核心数据模型（关键表）</h2>
+<div class="card">
+<table>
+<tr><th>表</th><th>关键字段</th><th>说明</th></tr>
+<tr><td>user / role / post</td><td>用户、角色（学生/教师/管理）、岗位（制单/审核…）</td><td>RBAC 基础</td></tr>
+<tr><td>training_case（实训案例）</td><td>行业、难度、原始单据集、<b>标准答案集</b></td><td>题库核心</td></tr>
+<tr><td>account_set（账套）</td><td>学生id、案例id、所属期间、状态</td><td>每个学生每道题一套，数据隔离</td></tr>
+<tr><td>coa（科目表）</td><td>科目编码、名称、方向、辅助核算项</td><td>核算引擎基础</td></tr>
+<tr><td>voucher / voucher_entry</td><td>凭证头 / 分录（科目、借贷、金额、摘要）</td><td>必须借贷平衡；记账走事务</td></tr>
+<tr><td>account_balance（科目余额）</td><td>期初/本期发生/期末，按期间</td><td>账簿与报表的数据源</td></tr>
+<tr><td>grade（成绩）</td><td>得分、各维度明细、错误定位</td><td>判分输出</td></tr>
+<tr><td>op_log（操作留痕）</td><td>用户、时间、动作、对象</td><td>过程评价/防作弊</td></tr>
+</table>
+</div>
+
+<h2>七、自动判分机制设计</h2>
+<div class="card">
+<p>每道实训题预置<b>标准答案集</b>，提交后系统逐维比对，加权汇总：</p>
+<table>
+<tr><th>维度</th><th>比对内容</th><th>容错</th><th>建议权重</th></tr>
+<tr><td>凭证</td><td>科目、借贷方向、金额、摘要</td><td>摘要模糊匹配；金额精确</td><td>40%</td></tr>
+<tr><td>账簿</td><td>各科目期末余额、发生额</td><td>精确</td><td>25%</td></tr>
+<tr><td>报表</td><td>各项目数值 + 勾稽关系（资产=负债+权益）</td><td>精确</td><td>25%</td></tr>
+<tr><td>过程/规范</td><td>操作顺序、是否审核、是否结账</td><td>规则判定</td><td>10%</td></tr>
+</table>
+<p class="small">判分结果给到错误定位（"第3张凭证 贷方科目错误"），既能自动给分，也支持教师复核改分——这正是网中网最受教师认可的能力。</p>
+</div>
+
+<h2>八、分阶段实施路线图</h2>
+<div class="card">
+<div class="phase"><span class="t">阶段一 · 地基与核算引擎</span> <span class="w">约 6–8 周</span>
+  <p class="small">搭前后端骨架、用户/RBAC、<b>会计核算引擎</b>（COA + 凭证 + 借贷平衡 + 账簿 + 试算平衡 + 三表）。里程碑：能手工填一套凭证→记账→出资产负债表/利润表，账账相符。</p></div>
+<div class="phase"><span class="t">阶段二 · 实训闭环 MVP</span> <span class="w">约 4–6 周</span>
+  <p class="small">实训案例模型 + 学生账套隔离 + 提交 + <b>自动判分</b> + 教师布置/查看。里程碑：一道完整实训题"填凭证→记账→出报表→自动打分"全流程跑通（这正是你选的"最小闭环"）。</p></div>
+<div class="phase"><span class="t">阶段三 · 全科目铺开</span> <span class="w">约 8–10 周</span>
+  <p class="small">逐个补：出纳、成本核算、纳税申报、财务分析、分行业综合案例；题库/案例库管理；操作留痕；统计分析。里程碑：覆盖第五节内容地图全部模块。</p></div>
+<div class="phase"><span class="t">阶段四 · 打磨与交付</span> <span class="w">约 4 周</span>
+  <p class="small">电算化仿真界面、报表导出、整班并发压测、防作弊、部署上线、教师培训与操作手册。里程碑：一个班 40+ 人同时在线实训稳定运行。</p></div>
+<p class="small" style="margin-top:14px">总计约 <b>5–7 个月</b>（按 2–3 人小团队估算；单人开发顺延，建议先只做阶段一+二的 MVP 验证）。</p>
+</div>
+
+<h2>九、团队与工作量建议</h2>
+<div class="grid3">
+  <div class="mod"><h4>最小团队</h4><p>后端 1（核算引擎+判分）、前端 1、财会专业教师 1（出题/定标准答案/验收）。</p></div>
+  <div class="mod"><h4>关键角色</h4><p><b>财会教师必须深度参与</b>——标准答案、案例真实性、判分规则只有懂业务的人能定，否则平台"判分不准"会被否定。</p></div>
+  <div class="mod"><h4>单人路线</h4><p>若你一人开发：先只做"阶段一+二"的手工账综合实训 MVP，跑通闭环再逐步铺开，避免一上来全科目。</p></div>
+</div>
+
+<h2>十、风险与对策</h2>
+<div class="card">
+<table>
+<tr><th>风险</th><th>对策</th></tr>
+<tr><td><b>判分不准</b>（教师不认可）</td><td>财会教师定标准答案；金额精确比对、摘要模糊匹配；保留教师复核改分通道</td></tr>
+<tr><td>核算引擎账不平</td><td>记账走数据库事务 + 强制借贷平衡校验；上线前用脚本批量验证多笔流转差额恒为 0（你 MES demo 已验证过此思路）</td></tr>
+<tr><td>整班并发卡顿</td><td>账套数据隔离 + Redis 缓存 + 压测；机房网络评估</td></tr>
+<tr><td>内容工作量被低估</td><td>"出题/定答案"比写代码更耗时，单列排期，分行业案例分批上</td></tr>
+<tr><td>学生作弊/抄袭</td><td>账套隔离、操作留痕、案例参数可随机化</td></tr>
+</table>
+</div>
+
+<h2>十一、与你现有成果的关系（可复用）</h2>
+<div class="reuse">
+你已经有了很好的起点，本平台不少核心逻辑可直接迁移升级：
+<ul>
+<li><b>会计核算引擎</b> ← <span class="chip">汽车离合器AI-MES系统</span> 已有的双分录引擎（COA + postVoucher 强制借贷平衡 + 报表实时汇总），把它从前端 JS 升级为后端事务版即可。</li>
+<li><b>纳税申报实训</b> ← <span class="chip">AI财税大脑</span> 已有的算税→申报→缴款→完税闭环与操作留痕（opslog）。</li>
+<li><b>教学组织/待批改</b> ← <span class="chip">金融大数据Python实训平台</span> 的三角色、GRADE_QUEUE 待批改回写、班级/成绩重算逻辑。</li>
+<li><b>岗位 RBAC</b> ← <span class="chip">AI财税大脑</span> 的 allowed() / 权限拦截留痕。</li>
+</ul>
+<b>本质升级点</b>：从"单文件 localStorage 演示"→"后端 + 数据库 + 多用户 + 事务 + 自动判分"的真实教学系统。引擎逻辑你已验证过，主要新增工作量在<b>后端化、账套隔离、判分引擎、案例库</b>。
+</div>
+
+<p class="small" style="margin-top:40px;text-align:center;color:#9aa7bc">— 财务综合实训平台建设方案 V1.0 · 完 —</p>
+
+</div>
+</body>
+</html>
