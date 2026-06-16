@@ -1,0 +1,74 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { teachingApi, type TaskStatsView } from '@/modules/teaching'
+
+type Row = Awaited<ReturnType<typeof teachingApi.progress>>[number]
+const rows = ref<Row[]>([])
+const loading = ref(false)
+const stats = ref<TaskStatsView | null>(null)
+const industryLabel: Record<string, string> = { MANUFACTURING: '工业', COMMERCE: '商业', SERVICE: '服务业' }
+
+async function load() {
+  loading.value = true
+  try { rows.value = await teachingApi.progress() } finally { loading.value = false }
+}
+async function view(row: Row) {
+  try { stats.value = await teachingApi.taskStats(row.taskId!) } catch (e) { ElMessage.error(String(e)) }
+}
+const maxBucket = () => Math.max(1, ...(stats.value?.distribution ?? []).map(b => b.count ?? 0))
+onMounted(load)
+</script>
+
+<template>
+  <div>
+    <el-card v-loading="loading">
+      <template #header>
+        <b>进度看板</b>
+        <el-button size="small" style="float:right" @click="load">刷新</el-button>
+      </template>
+      <el-table :data="rows" stripe @row-click="view">
+        <el-table-column prop="title" label="实训任务" min-width="200" />
+        <el-table-column label="行业" width="80"><template #default="{ row }">{{ industryLabel[row.industry] ?? row.industry }}</template></el-table-column>
+        <el-table-column label="模式" width="80"><template #default="{ row }"><el-tag size="small" :type="row.mode === 'EXAM' ? 'danger' : 'warning'">{{ row.mode === 'EXAM' ? '考核' : '练习' }}</el-tag></template></el-table-column>
+        <el-table-column prop="total" label="参与人数" width="100" />
+        <el-table-column prop="graded" label="已评分" width="90" />
+        <el-table-column label="平均分" width="90"><template #default="{ row }">{{ row.avgScore ?? '—' }}</template></el-table-column>
+        <el-table-column label="操作" width="110"><template #default="{ row }"><el-button size="small" @click.stop="view(row)">查看统计</el-button></template></el-table-column>
+      </el-table>
+      <el-empty v-if="!loading && rows.length === 0" description="暂无任务（发布后出现）" />
+    </el-card>
+
+    <el-card v-if="stats" style="margin-top:12px">
+      <template #header><b>成绩统计 · {{ stats.title }}</b></template>
+      <el-descriptions :column="4" border style="margin-bottom:14px">
+        <el-descriptions-item label="参与人数">{{ stats.total }}</el-descriptions-item>
+        <el-descriptions-item label="未开始">{{ stats.notStarted }}</el-descriptions-item>
+        <el-descriptions-item label="进行中">{{ stats.inProgress }}</el-descriptions-item>
+        <el-descriptions-item label="已评分">{{ stats.graded }}</el-descriptions-item>
+        <el-descriptions-item label="平均分">{{ stats.avgScore ?? '—' }}</el-descriptions-item>
+        <el-descriptions-item label="最高分">{{ stats.maxScore ?? '—' }}</el-descriptions-item>
+        <el-descriptions-item label="最低分">{{ stats.minScore ?? '—' }}</el-descriptions-item>
+        <el-descriptions-item label="及格率">
+          {{ stats.graded ? Math.round((stats.distribution ?? []).filter(b => b.label !== '<60').reduce((s, b) => s + (b.count ?? 0), 0) / stats.graded * 100) + '%' : '—' }}
+        </el-descriptions-item>
+      </el-descriptions>
+      <div class="dist">
+        <div v-for="b in (stats.distribution ?? [])" :key="b.label" class="bar-row">
+          <span class="bar-label">{{ b.label }}</span>
+          <div class="bar-track"><div class="bar-fill" :style="{ width: ((b.count ?? 0) / maxBucket() * 100) + '%' }" /></div>
+          <span class="bar-count">{{ b.count }} 人</span>
+        </div>
+      </div>
+    </el-card>
+  </div>
+</template>
+
+<style scoped>
+.dist { display: flex; flex-direction: column; gap: 8px; }
+.bar-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.bar-label { width: 70px; color: #5a6678; text-align: right; }
+.bar-track { flex: 1; height: 18px; background: #f0f3f8; border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; background: linear-gradient(90deg, #1f5fc4, #0e9f6e); border-radius: 4px; min-width: 2px; }
+.bar-count { width: 56px; color: #1a2233; }
+</style>
