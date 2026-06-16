@@ -65,3 +65,34 @@
 - **理由**：JWT 契合前后端分离 + 水平扩展（项目早有此设计）；路径式 RBAC 保持业务模块不依赖安全框架（呼应 ADR-002 边界）；职务分离纯 Java 可白盒审。
 - **影响**：所有 /api 受保护；既有 MockMvc IT 加 `@WithMockUser`；E2E 用真登录取 token。token 含 userId/tenantId/role/posts。
 - **2026-06-16 补**：已落地 `CurrentContext`（finlab-common 的 ThreadLocal，横切只进 common；JwtAuthFilter 认证后 set、请求结束 finally clear）。各服务 `DEFAULT_TENANT=1L` 全删 → 改 `CurrentContext.tenantId()`（未设回退 1，使服务层 IT 直调仍绿）；training/grading 控制器的 studentId/reviewerId **不再由客户端传**，改 `CurrentContext.requireUserId()` 取当前登录用户（堵越权）。`ReviewScoreRequest` 去掉 reviewerId。前端 SDK 同步：student-tasks/start/submit 去 studentId 查询参，review 去 reviewerId。
+
+### ADR-006: 教师端（teaching）复用上游公开接口聚合，不建独立读模型、不碰他域内部表
+
+- **日期**：2026-06-16 ｜ **状态**：✅ 已采纳 ｜ **决策者**：架构（S4）
+- **背景**：S4 教师端要做题库/案例库 + 进度看板 + 成绩统计，需要任务与作答数据，这些归 training/grading 所有。
+- **方案对比**：(A) teaching 直接读 training/grading 的表（student_task/grading_result）建独立读模型 vs (B) 只调它们的公开接口（listTasks/listTaskSubmissions/setStandard/publishTask）聚合。
+- **决策**：选 **B**。teaching 自有表仅 `training_case`+`case_standard_line`（题库）；发布=`publishTask`+`setStandard`；统计/看板全部聚合 `listTaskSubmissions`。**新增 ArchUnit 规则** `training_infra_not_leaked`/`grading_infra_not_leaked`，把"外围域不得依赖他域 .infra"从约定升级为**编译期测试强制**（共 6 条规则）。
+- **理由**：保持模块边界（呼应 ADR-002）；training/grading 未拆 -api，故用"infra 不外溢"规则等效保护其内部；避免重复读模型与跨域表耦合。代价=聚合走接口有 N+1（教师端规模可接受）。
+- **影响**：teaching 不依赖 training/grading 的 infra；后续若性能需要可在 training/grading 内加专用聚合查询接口，而非让 teaching 直读表。
+
+### ADR-007: BizClaw 智能助教用 Tool-calling + 纯 Java AssistantPolicy 工具白名单，而非静态上下文注入
+
+- **日期**：2026-06-16 ｜ **状态**：✅ 已采纳 ｜ **决策者**：用户拍板（S10 grill-me）
+- **背景**：S10 要给学生/教师配 AI 助教读真实账目答疑。核心矛盾=既要 AI 能精准解读账目，又要严防作弊（考核作弊、答案泄露、越权读他人账套）。
+- **方案对比**：(A) 静态上下文注入——提问时把账目快照塞进 prompt vs (B) **Tool-calling**——AI 通过系统只读接口工具自取数据再分析。
+- **决策**：选 **B**。新增最外围域 `finlab-assistant`（依赖 accounting-api/training/grading/teaching/common，无人依赖它，无环，复用 ADR-006 范式只引他域公开接口）。**防作弊管控点 = 工具白名单**，由纯 Java `AssistantPolicy` 按 `角色×模式×作答状态×hintLevel` 裁决，服务端强制、绝不信前端：考核模式空白名单(全禁)；练习模式仅"本人当前账套只读"工具(试算平衡/凭证/科目/findings 结论)；标准答案工具仅"教师"或"学生且已交卷"才进白名单。所有工具强制注入 `CurrentContext.tenantId+userId+accountSetId`(只读本人当前账套，堵越权)。`AssistantPolicy` 单测可白盒审(类比 `IncompatibleDuties`)。
+- **理由**：工具白名单比"塞什么上下文"更硬——AI 根本拿不到禁区数据的工具，从源头杜绝泄露；纯 Java policy 可逐行审+单测；账目精准度由按需取数保证。
+- **影响**：表 `assistant_conversation`/`assistant_message`(V11，message 记 grounding_refs 留痕谁调了哪些工具)；`LlmClient` SPI 须支持 tool-calling 协议；`SecurityConfig` 加 /api/assistant/** 规则但**业务级 mode 裁决在 AssistantPolicy**(不靠路径式 RBAC)；ArchUnit 加 assistant 边界断言。
+
+### ADR-008: AI 助教全程旁路非阻塞 + 双轨可切换 LlmClient SPI + AI 产出绝不直接生效
+
+- **日期**：2026-06-16 ｜ **状态**：✅ 已采纳 ｜ **决策者**：用户拍板（S10 grill-me）
+- **背景**：LLM 是外部依赖会超时/限流/挂/烧 token；职校可能内网部署、出网受限需国产模型；AI 产出若直写判分库会污染白盒判分。
+- **决策**：
+  - **旁路原则**：AI 全程不阻塞记账/判分主流程；LLM 故障 → 落失败记录 + 前端提示"助手暂时不可用"，主系统无感。
+  - **双轨 SPI**：领域层只认 `LlmClient`(chat/chatStream)；`finlab.assistant.provider=anthropic|<国产>` 经 `@ConditionalOnProperty` 注入适配器，密钥走环境变量(红线)；`AssistantPolicy`/`PromptAssembler` 零改动可换厂商；单测 Mock LlmClient 不真打 LLM。
+  - **AI 产出只读不写判分**：AI 生成标准答案=草稿填表单，教师逐行确认手动保存才走 `setStandard`；学情分析/评语纯参考不写 score/grading_result。
+  - **成本/并发**：额度/并发由管理员后台配置(学校付费)，尽量不限速，Redis 计数按需启用；发消息带 Idempotency-Key 去重防重复 LLM 调用。
+  - **知识来源**：MVP 概念答疑用模型自身知识 + prompt 约束(中国现行会计准则口径，拿不准让学生问老师)；受控知识库/向量 RAG 二期。
+- **理由**：旁路保主流程 SLA；SPI 适配内网/合规(国产模型)且不改领域逻辑；AI 产出隔离生效路径守判分白盒红线；幂等防烧钱。
+- **影响**：选型分层建议 Sonnet 4.6(答疑/错题)/Haiku 4.5(分类判定)/Opus 4.8(学情分析)，国产侧同档对应；管理端加 assistant 配置页；会话持久留存(学生可看不可删，教师/管理员可查，软删作后台管理)。

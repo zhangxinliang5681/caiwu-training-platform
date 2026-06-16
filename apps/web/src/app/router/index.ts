@@ -13,6 +13,7 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: '', component: () => import('@/portals/student/StudentHome.vue') },
       { path: 'workspace', component: () => import('@/portals/student/workspace/Workspace.vue') },
+      { path: 'cashier', component: () => import('@/portals/student/workspace/CashierWorkspace.vue') },
       { path: 'scores', component: () => import('@/portals/student/StudentScores.vue') },
       { path: 'mistakes', component: () => import('@/portals/student/StudentMistakes.vue') },
     ],
@@ -33,11 +34,11 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/app/layouts/PortalLayout.vue'),
     children: [
       { path: '', component: () => import('@/portals/admin/AdminHome.vue') },
-      { path: 'users', ...ph('用户管理') },
+      { path: 'users', component: () => import('@/portals/admin/AdminUsers.vue') },
       { path: 'account-sets', component: () => import('@/portals/admin/AdminAccountSets.vue') },
       { path: 'courses', ...ph('课程管理') },
       { path: 'templates', component: () => import('@/portals/admin/AdminTemplates.vue') },
-      { path: 'logs', ...ph('操作日志') },
+      { path: 'logs', component: () => import('@/portals/admin/AdminLogs.vue') },
     ],
   },
 

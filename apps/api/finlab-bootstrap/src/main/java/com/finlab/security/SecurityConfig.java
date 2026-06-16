@@ -38,6 +38,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/grading/tasks/*/standard").hasRole("TEACHER")
                 // 教师端（题库/发布/看板/统计）整段教师专属
                 .requestMatchers("/api/teaching/**").hasRole("TEACHER")
+                // 管理端用户/岗位管理整段管理员专属
+                .requestMatchers("/api/iam/users/**").hasRole("ADMIN")
                 // 其余接口：已认证即可
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e

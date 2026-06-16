@@ -1,0 +1,81 @@
+package com.finlab.assistant.domain;
+
+import com.finlab.assistant.spi.LlmClient;
+import com.finlab.assistant.spi.LlmMessage;
+import com.finlab.assistant.spi.LlmRequest;
+import com.finlab.assistant.spi.LlmToolCall;
+import com.finlab.assistant.spi.LlmToolSpec;
+import com.finlab.assistant.spi.LlmTurn;
+import com.finlab.common.BusinessException;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * 助教 agentic loop（纯 Java，白盒，可 Mock LLM 单测）：裁决放行 → 模型↔工具来回 → 最终答。
+ *
+ * <p>不依赖 Spring/DB；持久化与流式由上层 AssistantService/web 负责。本类只管编排与安全护栏：
+ * <ul>
+ *   <li>裁决拒绝 → 直接返回 denied，<b>绝不调 LLM</b>。</li>
+ *   <li>模型只能调"本回合 tools 白名单"内的工具，越界抛 {@code ASSISTANT_TOOL_FORBIDDEN}（防御模型幻觉工具名）。</li>
+ *   <li>工具来回有轮次上限，超限抛 {@code ASSISTANT_TOOL_LOOP_EXCEEDED}（防失控烧 token）。</li>
+ * </ul>
+ */
+public final class AssistantConversationEngine {
+
+    public static final String ERR_TOOL_FORBIDDEN = "ASSISTANT_TOOL_FORBIDDEN";
+    public static final String ERR_LOOP_EXCEEDED = "ASSISTANT_TOOL_LOOP_EXCEEDED";
+
+    private final LlmClient llm;
+    private final int maxToolRounds;
+
+    public AssistantConversationEngine(LlmClient llm, int maxToolRounds) {
+        this.llm = llm;
+        this.maxToolRounds = maxToolRounds;
+    }
+
+    /**
+     * 跑一轮问答。
+     * @param decision AssistantPolicy 裁决（拒绝则短路）
+     * @param baseReq  基础请求；其 tools 必须由调用方按 decision 白名单构造（本引擎再做一次防御校验）
+     * @param executor 工具执行器（注入 CurrentContext，保证本人账套只读）
+     */
+    public AssistantReply ask(AssistantDecision decision, LlmRequest baseReq, ToolExecutor executor) {
+        if (!decision.allowed()) {
+            return AssistantReply.denied(decision.denyReason());
+        }
+        List<LlmMessage> messages = new ArrayList<>(baseReq.messages());
+        Set<String> grounding = new LinkedHashSet<>();
+        int promptTokens = 0;
+        int completionTokens = 0;
+
+        for (int round = 0; round <= maxToolRounds; round++) {
+            LlmTurn turn = llm.chat(baseReq.withMessages(messages));
+            promptTokens += turn.promptTokens();
+            completionTokens += turn.completionTokens();
+
+            if (!turn.wantsTools()) {
+                return AssistantReply.ok(turn.text(), grounding, promptTokens, completionTokens);
+            }
+            // 记录模型调工具前的思考文本（若有），保持上下文连贯
+            if (turn.text() != null && !turn.text().isBlank()) {
+                messages.add(new LlmMessage(LlmMessage.Role.ASSISTANT, turn.text()));
+            }
+            for (LlmToolCall call : turn.toolCalls()) {
+                if (!isWhitelisted(call.toolName(), baseReq.tools())) {
+                    throw new BusinessException(ERR_TOOL_FORBIDDEN, "工具不在白名单：" + call.toolName());
+                }
+                String result = executor.execute(call);
+                grounding.add(call.toolName());
+                messages.add(new LlmMessage(LlmMessage.Role.TOOL, result));
+            }
+        }
+        throw new BusinessException(ERR_LOOP_EXCEEDED, "工具调用轮次超过上限 " + maxToolRounds);
+    }
+
+    private static boolean isWhitelisted(String toolName, List<LlmToolSpec> tools) {
+        return tools.stream().anyMatch(t -> t.name().equals(toolName));
+    }
+}

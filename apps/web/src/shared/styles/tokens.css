@@ -1,8 +1,10 @@
-/* 设计令牌（混合风格：外层教学壳 brand 蓝绿 + 操作区 fin 仿真蓝）。见 docs/design 界面设计文档。 */
+/* 设计令牌（混合风格：外层教学壳 brand 蓝绿 + 操作区 fin 仿真蓝）。链友融 · 财务综合实训平台。 */
 :root {
-  /* 教学壳 */
+  /* 品牌主色 */
   --brand: #1f5fc4;
   --brand-2: #0e9f6e;
+  --brand-grad: linear-gradient(120deg, #1f5fc4 0%, #2f76d8 45%, #0e9f6e 100%);
+  --brand-soft: #eef4ff;
   /* 仿真财务软件 */
   --fin: #0a4a8f;
   --fin-bg: #eaf2fb;
@@ -13,6 +15,42 @@
   --warn: #d97706;
   /* 中性 */
   --ink: #1a2233;
-  --line: #e3e8f0;
-  --bg: #f5f7fb;
+  --sub: #5a6678;
+  --muted: #8a99b0;
+  --line: #e6ebf2;
+  --bg: #f3f6fb;
+  --card: #ffffff;
+  /* 形状 / 阴影 */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow-sm: 0 1px 3px rgba(20, 40, 80, .06);
+  --shadow: 0 6px 22px rgba(20, 40, 80, .08);
+  --shadow-lg: 0 20px 60px rgba(15, 40, 90, .22);
+
+  /* Element Plus 主色对齐品牌（全站组件统一观感） */
+  --el-color-primary: #1f5fc4;
+  --el-color-primary-light-3: #5a8ad8;
+  --el-color-primary-light-5: #8fb0e6;
+  --el-color-primary-light-7: #c2d5f1;
+  --el-color-primary-light-8: #d9e5f7;
+  --el-color-primary-light-9: #eef4fc;
+  --el-color-primary-dark-2: #18509f;
+  --el-color-success: #0a7a4a;
+  --el-border-radius-base: 8px;
+  --el-font-size-base: 14px;
 }
+
+/* 全局基底 */
+body { background: var(--bg); color: var(--ink); }
+
+/* 卡片统一观感（教学壳：宽松、圆角、柔阴影） */
+.el-card { border: 1px solid var(--line) !important; border-radius: var(--radius) !important; box-shadow: var(--shadow-sm) !important; }
+.el-card__header { font-weight: 600; }
+
+/* 表格更克制的分隔 */
+.el-table th.el-table__cell { background: #f7f9fc; color: #2a3a55; font-weight: 600; }
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #cfd8e6; border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: #b7c3d6; }

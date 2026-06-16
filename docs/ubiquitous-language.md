@@ -94,6 +94,18 @@
 | 会计等式 | accountingEquation | `asset = liability + ownerEquity`，任意时点必成立。 |
 | 勾稽关系 | crossCheck | 报表项间校验。 |
 
+### 3.4 出纳与银行对账（cashier / reconciliation，S5a）
+| 中文 | 英文标准词 | 说明 / 约束 |
+|---|---|---|
+| 出纳收付单 | receiptPayment | kind=CASH/BANK，direction=RECEIPT/PAYMENT（对货币资金增/减）。只生成出纳日记账，默认不联动凭证。 |
+| 出纳日记账 | cashierJournal | 三栏式、日清月结；独立账簿（出纳记日记账、会计记总账）。 |
+| 账账核对 | bookToBookReconciled | 出纳银行日记账期末 = 总账银行存款(1002)期末 即相符。 |
+| 银行对账单 | bankStatement | 账套×期间一张（手工录入 + Excel/CSV 导入双轨），含期末余额 `endingBalance` 与明细行。 |
+| 银行对账 | bankReconciliation | 企业银行日记账 vs 对账单逐笔勾对（方向+金额一致为已达）。 |
+| 未达账项 | outstandingItem | 四类：`COMPANY_RECEIVED_BANK_NOT` 企业已收银行未收 / `COMPANY_PAID_BANK_NOT` 企业已付银行未付 / `BANK_RECEIVED_COMPANY_NOT` 银行已收企业未收 / `BANK_PAID_COMPANY_NOT` 银行已付企业未付。 |
+| 银行存款余额调节表 | bankReconciliationStatement | 两侧据未达账项调节至相等；差额≠0 禁通过。 |
+| 调节后余额 | adjustedBalance | 调节表两侧调平后的可动用银行存款。 |
+
 ---
 
 ## 4. 纳税申报（tax）
@@ -162,3 +174,19 @@
 | 判分结论 | lineStatus | `CORRECT` 正确 / `WRONG_AMOUNT` 金额错 / `WRONG_DIRECTION` 方向反(余额做反方向) / `MISSING` 未填(漏做/零余额)。 |
 | 错题本 | mistakeBook | 汇总各已评分作答中非 `CORRECT` 的科目行。 |
 | 作答状态 | studentTaskStatus | `NOT_STARTED` / `IN_PROGRESS` / `SUBMITTED` / `GRADED`。 |
+
+---
+
+## 7. 教学组织（teaching，S4）
+
+> 教师端题库/案例库 + 发布 + 进度看板 + 成绩统计。代码中实际标准词。teaching 域只复用 training/grading 公开接口聚合，不直接读其表。
+
+| 中文 | 英文标准词 | 说明 / 约束 |
+|---|---|---|
+| 案例 / 题库案例 | case (`training_case`) | 可复用实训模板：行业/难度/期间/默认模式/业务描述 + 标准答案模板。 |
+| 案例标准答案行 | caseStandardLine | 案例自带的标准答案模板（与 `standardLine` 同形）。 |
+| 发布为任务 | publishCase | 案例→`trainingTask`（复制字段）+ 标准答案复制到该任务 grading 标准。一案例可多次发布。 |
+| 进度看板 | progress | 各任务的参与人数 `total` / 已评分 `graded` / 平均分 `avgScore`。 |
+| 成绩统计 | taskStats | 单任务：状态分布(未开始/进行中/已提交/已评分) + 平均/最高/最低分 + 分数段分布。 |
+| 分数段分布 | distribution | 桶：`<60` / `60-69` / `70-79` / `80-89` / `90-100`（仅统计已评分）。 |
+| 及格率 | passRate | 已评分中 ≥60 占比（前端按 distribution 计算）。 |

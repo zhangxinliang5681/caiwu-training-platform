@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>S5 出纳实训 · 客户确认 demo · v20260616</title>
+<style>
+  :root{
+    /* 混合风格：教学壳 brand 蓝绿 + 仿真财务软件 fin 深蓝 */
+    --brand:#1f9e8f; --brand-d:#16786c; --brand-l:#e6f6f3;
+    --fin:#1b3a6b; --fin-d:#13294b; --fin-l:#eaf0fb; --fin-line:#cfdcef;
+    --ink:#1c2733; --muted:#6b7a8d; --line:#dde4ec; --bg:#f4f6f9;
+    --ok:#2e9e5b; --warn:#e0a106; --bad:#d6453d; --exam:#d6453d; --practice:#e0a106;
+    --paper:#fff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:13px}
+  .banner{background:#fff3cd;color:#7a5b00;border-bottom:1px solid #ffe08a;padding:8px 16px;font-size:12.5px;text-align:center}
+  .banner b{color:#5a4300}
+
+  /* 教学壳：任务条 */
+  .taskbar{background:linear-gradient(90deg,var(--brand-d),var(--brand));color:#fff;padding:10px 16px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .taskbar .ttl{font-size:15px;font-weight:700}
+  .taskbar .meta{font-size:12px;opacity:.92;display:flex;gap:14px;flex-wrap:wrap}
+  .taskbar .meta b{font-weight:600}
+  .spacer{flex:1}
+  .mode{padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;color:#fff}
+  .mode.practice{background:var(--practice)} .mode.exam{background:var(--exam)}
+  .timer{font-variant-numeric:tabular-nums;background:rgba(255,255,255,.18);padding:3px 9px;border-radius:6px;font-weight:600}
+  .modeToggle{cursor:pointer;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:6px;padding:3px 8px;font-size:12px}
+
+  /* 步骤导航 */
+  .steps{display:flex;background:#fff;border-bottom:1px solid var(--line);padding:0 8px;overflow:auto}
+  .step{padding:11px 14px;cursor:pointer;color:var(--muted);font-size:12.5px;border-bottom:2px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:6px}
+  .step .n{display:inline-flex;width:18px;height:18px;border-radius:50%;background:#e6ebf2;color:var(--muted);align-items:center;justify-content:center;font-size:11px;font-weight:700}
+  .step.cur{color:var(--fin);border-bottom-color:var(--fin);font-weight:700}
+  .step.cur .n{background:var(--fin);color:#fff}
+  .step.done .n{background:var(--ok);color:#fff}
+  .step.lock{opacity:.5;cursor:not-allowed}
+
+  /* 双区 */
+  .wrap{display:flex;gap:0;min-height:560px}
+  .aside{width:230px;background:#fbfcfe;border-right:1px solid var(--line);padding:12px;transition:.2s;flex-shrink:0}
+  .aside.collapsed{width:34px;padding:12px 6px;overflow:hidden}
+  .aside h4{margin:0 0 8px;font-size:12.5px;color:var(--fin)}
+  .aside .fold{cursor:pointer;color:var(--muted);font-size:12px;float:right}
+  .aside .card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:9px;margin-bottom:9px;font-size:12px;line-height:1.7;color:#41506180}
+  .aside .card{color:#415061}
+  .aside .card b{color:var(--fin)}
+  .aside .tip{background:var(--brand-l);border:1px solid #bfe6df;color:#155}
+  .main{flex:1;padding:16px;min-width:0}
+
+  /* 仿真财务软件外观 */
+  .fin{background:var(--paper);border:1px solid var(--fin-line);border-radius:8px;box-shadow:0 1px 3px rgba(20,40,80,.06);overflow:hidden;margin-bottom:14px}
+  .fin > .hd{background:linear-gradient(90deg,var(--fin-d),var(--fin));color:#fff;padding:9px 13px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:10px}
+  .fin > .hd .sub{font-weight:400;font-size:12px;opacity:.85}
+  .fin > .bd{padding:13px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  button.btn{border:1px solid var(--fin);background:#fff;color:var(--fin);border-radius:6px;padding:5px 12px;cursor:pointer;font-size:12.5px}
+  button.btn.pri{background:var(--fin);color:#fff}
+  button.btn.gho{border-color:var(--line);color:var(--muted)}
+  button.btn:disabled{opacity:.45;cursor:not-allowed}
+  .seg{display:inline-flex;border:1px solid var(--fin-line);border-radius:6px;overflow:hidden}
+  .seg button{border:0;background:#fff;color:var(--fin);padding:5px 13px;cursor:pointer;font-size:12.5px}
+  .seg button.on{background:var(--fin);color:#fff}
+
+  table.grid{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.grid th,table.grid td{border:1px solid var(--fin-line);padding:6px 8px;text-align:right}
+  table.grid th{background:var(--fin-l);color:var(--fin-d);font-weight:600;text-align:center}
+  table.grid td.l,table.grid th.l{text-align:left}
+  table.grid td.c,table.grid th.c{text-align:center}
+  table.grid tr.sum td{background:#fafcff;font-weight:700}
+  table.grid tr.day td{background:#f2f7ff;font-weight:600;color:var(--fin-d)}
+  .num{font-variant-numeric:tabular-nums}
+  .pos{color:#13294b}.neg{color:var(--bad)}
+  .pill{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600}
+  .pill.cash{background:#fff1e0;color:#b7791f}.pill.bank{background:#e6f0ff;color:#1b4fa0}
+  .pill.in{background:#e7f6ec;color:#247a45}.pill.out{background:#fdecea;color:#b23a31}
+  .pill.matched{background:#e7f6ec;color:#247a45}.pill.unreached{background:#fff3cd;color:#7a5b00}
+
+  .field{display:flex;align-items:center;gap:6px;margin:6px 10px 6px 0}
+  .field label{color:var(--muted);font-size:12px;min-width:64px;text-align:right}
+  .field input,.field select{border:1px solid var(--fin-line);border-radius:5px;padding:5px 7px;font-size:12.5px;min-width:120px}
+  .row{display:flex;flex-wrap:wrap;align-items:center}
+
+  .balbar{display:flex;align-items:center;gap:16px;background:var(--fin-l);border:1px solid var(--fin-line);border-radius:6px;padding:9px 13px;margin-top:10px;font-size:13px}
+  .balbar .big{font-size:15px;font-weight:700}
+  .balok{color:var(--ok);font-weight:700}.balno{color:var(--bad);font-weight:700}
+
+  .recon{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:920px){.recon{grid-template-columns:1fr}}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin:4px 0 8px}
+  .legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .lg-m::before{background:#cdeed7}.lg-u::before{background:#ffe9a8}
+
+  .ck{cursor:pointer;width:16px;height:16px}
+  .scorebox{display:flex;gap:18px;align-items:center;background:#f0f9f4;border:1px solid #bfe6cf;border-radius:8px;padding:12px 16px;margin-bottom:12px}
+  .scorebox .sc{font-size:30px;font-weight:800;color:var(--ok)}
+  .ai{border:1px dashed #b9a6e0;background:#f6f2fc;border-radius:8px;padding:11px 13px;color:#5a4790;font-size:12.5px}
+  .ai b{color:#46337a}
+  details.notes{margin:16px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+  details.notes summary{cursor:pointer;font-weight:700;color:var(--fin)}
+  details.notes h5{margin:12px 0 6px;color:var(--fin-d)}
+  details.notes ul{margin:4px 0;padding-left:20px;line-height:1.8}
+  .hide{display:none}
+  .badge{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-left:6px}
+</style>
+</head>
+<body>
+
+<div class="banner">客户确认 demo · v20260616 · <b>仅供需求确认，非生产代码</b> · 切片 S5a 出纳实训（出纳收付 / 日记账 / 银行对账 / 余额调节表 / 确定性判分；不含 AI，AI 判分见 S5b）</div>
+
+<!-- 教学壳：任务条 -->
+<div class="taskbar">
+  <span class="ttl">出纳实训 · 工业企业 6 月业务</span>
+  <span class="meta">
+    <span>账套：<b id="DEMO_set">长江机械工业账套</b></span>
+    <span>期间：<b>2026-06</b></span>
+    <span>岗位：<b>出纳 CASHIER</b></span>
+  </span>
+  <span class="spacer"></span>
+  <span class="mode practice" id="DEMO_modeTag">练习模式</span>
+  <span class="timer" id="DEMO_timer">练习不限时</span>
+  <button class="modeToggle" onclick="toggleMode()">切换考核模式</button>
+</div>
+
+<!-- 步骤导航 -->
+<div class="steps" id="DEMO_steps">
+  <div class="step done" data-s="0"><span class="n">✓</span>建账·激活</div>
+  <div class="step cur"  data-s="1" onclick="go(1)"><span class="n">1</span>出纳收付录入</div>
+  <div class="step"      data-s="2" onclick="go(2)"><span class="n">2</span>出纳日记账</div>
+  <div class="step"      data-s="3" onclick="go(3)"><span class="n">3</span>银行对账·勾对</div>
+  <div class="step"      data-s="4" onclick="go(4)"><span class="n">4</span>余额调节表</div>
+  <div class="step"      data-s="5" onclick="go(5)"><span class="n">5</span>提交判分</div>
+</div>
+
+<div class="wrap">
+  <!-- 资料区 -->
+  <aside class="aside" id="DEMO_aside">
+    <span class="fold" onclick="fold()">折叠 «</span>
+    <h4>实训资料</h4>
+    <div class="card tip" id="DEMO_modeHint"><b>练习模式</b>：不限时，可"自动对账"辅助，可订正重做。</div>
+    <div class="card"><b>本月任务</b><br>1) 据原始单据录现金/银行收付<br>2) 日清月结出余额<br>3) 与银行对账单勾对、标未达账项<br>4) 编银行存款余额调节表<br>5) 提交判分</div>
+    <div class="card"><b>期初</b><br>库存现金 ¥2,000.00<br>银行存款 ¥186,400.00<br>银行对账单期初一致</div>
+    <div class="card"><b>职务分离提示</b><br>出纳仅记<b>日记账</b>与对账；<b>总账由会计记</b>，月末账账核对。出纳不得记账/审核。</div>
+  </aside>
+
+  <main class="main">
+
+    <!-- STEP 1 出纳收付录入 -->
+    <section id="view1">
+      <div class="fin">
+        <div class="hd">出纳收付单录入 <span class="sub">— 现金 / 银行，收 / 付二选一，据原始单据逐笔登记</span></div>
+        <div class="bd">
+          <div class="toolbar">
+            <span class="seg"><button class="on" id="tbCash" onclick="setKind('cash')">现金</button><button id="tbBank" onclick="setKind('bank')">银行存款</button></span>
+            <span class="spacer" style="flex:1"></span>
+            <button class="btn gho">导入原始单据(demo)</button>
+          </div>
+          <div class="row">
+            <div class="field"><label>日期</label><input value="2026-06-18"></div>
+            <div class="field"><label>方向</label><select><option>收款</option><option>付款</option></select></div>
+            <div class="field"><label>金额</label><input class="num" value="58,000.00"></div>
+            <div class="field"><label>对方单位</label><input value="天工汽配有限公司"></div>
+            <div class="field"><label>结算方式</label><select><option>转账支票</option><option>电汇</option><option>现金</option><option>银行汇票</option></select></div>
+            <div class="field"><label>票据号</label><input value="ZP-204815"></div>
+            <div class="field"><label>摘要</label><input value="收销货款"></div>
+            <button class="btn pri">登记</button>
+          </div>
+          <table class="grid" style="margin-top:6px">
+            <thead><tr><th class="c" style="width:84px">日期</th><th class="l">摘要</th><th class="c" style="width:56px">类别</th><th class="c" style="width:52px">方向</th><th class="c">结算/票号</th><th style="width:110px">金额</th></tr></thead>
+            <tbody id="DEMO_rpList"></tbody>
+          </table>
+          <div style="color:var(--muted);font-size:11.5px;margin-top:6px">说明：收付单只生成<b>出纳日记账</b>（默认不联动凭证；凭证由会计端 S1 流程处理）。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2 出纳日记账 -->
+    <section id="view2" class="hide">
+      <div class="fin">
+        <div class="hd">银行存款日记账 <span class="sub">— 三栏式 · 日清月结（每日结出余额，月末结转）</span></div>
+        <div class="bd">
+          <table class="grid">
+            <thead><tr><th class="c" style="width:84px">日期</th><th class="l">摘要</th><th class="c">结算/票号</th><th style="width:108px">收入(借)</th><th style="width:108px">支出(贷)</th><th class="c" style="width:46px">借/贷</th><th style="width:118px">结余</th></tr></thead>
+            <tbody id="DEMO_journal"></tbody>
+          </table>
+          <div class="balbar">
+            <span>本月银行存款日记账期末余额：<span class="big num" id="DEMO_jbal">¥—</span></span>
+            <span class="spacer" style="flex:1"></span>
+            <span class="badge">账账核对：日记账 vs 总账 1002</span>
+            <span id="DEMO_bookmatch" class="balok">✓ 账账相符（总账 ¥226,400.00）</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3 银行对账·勾对 -->
+    <section id="view3" class="hide">
+      <div class="fin">
+        <div class="hd">银行对账单 <span class="sub">— 双轨：手工逐笔录入 / Excel·CSV 导入</span></div>
+        <div class="bd">
+          <div class="toolbar">
+            <span class="seg"><button class="on">手工录入</button><button onclick="alert('demo：导入模板列 = 日期,摘要,借贷方向,金额,对方户名,对账单余额；后端解析并定位错误行')">Excel/CSV 导入</button></span>
+            <button class="btn gho" onclick="alert('demo：下载导入模板（固定列）')">下载模板</button>
+            <span class="spacer" style="flex:1"></span>
+            <button class="btn" id="autoBtn" onclick="autoMatch()">自动对账（仅练习辅助）</button>
+            <button class="btn gho" onclick="resetMatch()">清除勾对</button>
+          </div>
+          <div class="legend"><span class="lg-m">已勾对</span><span class="lg-u">未达账项</span> · 勾对口径：金额+方向+日期一致；勾不上的双方各自为<b>未达账项</b>（四类）。</div>
+          <div class="recon">
+            <div>
+              <div style="font-weight:700;color:var(--fin);margin-bottom:5px">企业银行存款日记账</div>
+              <table class="grid"><thead><tr><th class="c" style="width:30px">✓</th><th class="c" style="width:74px">日期</th><th class="l">摘要</th><th style="width:96px">金额</th><th class="c" style="width:78px">状态</th></tr></thead>
+              <tbody id="DEMO_coTbl"></tbody></table>
+            </div>
+            <div>
+              <div style="font-weight:700;color:var(--fin);margin-bottom:5px">银行对账单</div>
+              <table class="grid"><thead><tr><th class="c" style="width:30px">✓</th><th class="c" style="width:74px">日期</th><th class="l">摘要</th><th style="width:96px">金额</th><th class="c" style="width:78px">状态</th></tr></thead>
+              <tbody id="DEMO_bkTbl"></tbody></table>
+            </div>
+          </div>
+          <div class="balbar">
+            <span>未达账项识别：<b id="DEMO_unreachCnt">0</b> 笔</span>
+            <span class="spacer" style="flex:1"></span>
+            <span style="color:var(--muted);font-size:11.5px">考核模式下「自动对账」禁用，须手工逐笔勾对并标注未达账项类别。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4 余额调节表 -->
+    <section id="view4" class="hide">
+      <div class="fin">
+        <div class="hd">银行存款余额调节表 <span class="sub">— 2026-06-30 · 两侧调节至相等</span></div>
+        <div class="bd">
+          <div class="recon">
+            <table class="grid">
+              <thead><tr><th class="l" colspan="2">企业方</th></tr></thead>
+              <tbody>
+                <tr><td class="l">企业日记账余额</td><td class="num">226,400.00</td></tr>
+                <tr><td class="l">加：银行已收、企业未收</td><td class="num">+ 12,000.00</td></tr>
+                <tr><td class="l">减：银行已付、企业未付</td><td class="num neg">− 3,600.00</td></tr>
+                <tr class="sum"><td class="l">调节后余额</td><td class="num">234,800.00</td></tr>
+              </tbody>
+            </table>
+            <table class="grid">
+              <thead><tr><th class="l" colspan="2">银行方</th></tr></thead>
+              <tbody>
+                <tr><td class="l">银行对账单余额</td><td class="num">222,800.00</td></tr>
+                <tr><td class="l">加：企业已收、银行未收</td><td class="num">+ 18,000.00</td></tr>
+                <tr><td class="l">减：企业已付、银行未付</td><td class="num neg">− 6,000.00</td></tr>
+                <tr class="sum"><td class="l">调节后余额</td><td class="num">234,800.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="balbar">
+            <span>两侧调节后余额：<span class="big num">¥234,800.00 = ¥234,800.00</span></span>
+            <span class="spacer" style="flex:1"></span>
+            <span class="balok">✓ 已调平（差额 ¥0.00）</span>
+          </div>
+          <div style="color:var(--muted);font-size:11.5px;margin-top:6px">白盒确定性校验：差额 ≠ 0 则禁通过并提示。调节后余额即可动用的实际银行存款。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 5 判分 -->
+    <section id="view5" class="hide">
+      <div class="fin">
+        <div class="hd">提交判分 <span class="sub">— 确定性结果比对（S5a）</span></div>
+        <div class="bd">
+          <div class="scorebox"><div class="sc">95</div><div><div style="font-weight:700">本次得分 95 / 100</div><div style="color:var(--muted);font-size:12px">幂等：重复提交以最新为准</div></div></div>
+          <table class="grid">
+            <thead><tr><th class="l">考点</th><th class="c" style="width:64px">权重</th><th class="c" style="width:90px">结果</th><th class="l" style="width:230px">说明</th></tr></thead>
+            <tbody>
+              <tr><td class="l">出纳日记账日清月结·期末余额</td><td class="c">25</td><td class="c"><span class="pill matched">正确</span></td><td class="l">期末 ¥226,400.00 与标准一致</td></tr>
+              <tr><td class="l">账账核对（日记账 vs 总账1002）</td><td class="c">15</td><td class="c"><span class="pill matched">正确</span></td><td class="l">账账相符</td></tr>
+              <tr><td class="l">勾对结果</td><td class="c">25</td><td class="c"><span class="pill matched">正确</span></td><td class="l">已达账项勾对全部匹配</td></tr>
+              <tr><td class="l">四类未达账项分类</td><td class="c">25</td><td class="c"><span class="pill unreached">部分</span></td><td class="l">「银行已付企业未付」少标 1 笔（−5）</td></tr>
+              <tr><td class="l">余额调节表调平</td><td class="c">10</td><td class="c"><span class="pill matched">正确</span></td><td class="l">两侧 ¥234,800.00 调平</td></tr>
+            </tbody>
+          </table>
+          <div class="ai" style="margin-top:12px"><b>AI 诊断与反馈（S5b 占位，不决定分数）</b><br>「银行已付企业未付」漏标的多为银行代扣手续费/利息——建议核对对账单中无对应日记账的扣款项。<span class="badge">仅诊断文本 · 金额/分类对错由确定性引擎判定</span></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<details class="notes">
+  <summary>① 已演示功能 / ② 待客户确认的开放问题</summary>
+  <h5>① 已演示（S5a 范围）</h5>
+  <ul>
+    <li>出纳独立录<b>现金/银行收付单</b>（收付方向、结算方式、票据号）→ 只生成出纳日记账。</li>
+    <li>出纳日记账<b>三栏式、日清月结</b>（每日结余、月末结转），与总账 1002 <b>账账核对</b>。</li>
+    <li>银行对账单<b>双轨录入</b>（手工 + Excel/CSV 导入模板）。</li>
+    <li>银行对账<b>手工逐笔勾对</b> + <b>四类未达账项</b>标注；「自动对账」<b>仅练习模式</b>辅助、考核模式禁用。</li>
+    <li>银行存款<b>余额调节表</b>两侧调节至相等（差额≠0 禁通过的白盒校验）。</li>
+    <li><b>确定性判分</b>（余额/账账/勾对/未达分类/调平，结果比对法+权重，幂等）。</li>
+    <li>练习/考核<b>双模式</b>（标色、计时、自动对账可用性差异）。</li>
+  </ul>
+  <h5>② 待确认开放问题</h5>
+  <ul>
+    <li><b>Q2 凭证联动</b>：出纳收付单是否生成<b>凭证草稿</b>挂入会计端凭证流（体现出纳→制单→审核→记账职务分离流转）？默认<b>不联动</b>，是否需要？</li>
+    <li><b>Q4 模块归属</b>：对账能力并入核算引擎 accounting-core（倾向）还是独立 finlab-cashier？（工程内部决策，契约阶段定稿）</li>
+    <li><b>AI 判分（S5b）</b>：错误诊断/个性化反馈何时接入、与现有 AI 接入如何协同？红线：<b>AI 不决定分数</b>。</li>
+    <li>导入模板列定义、未达账项四类的中文措辞与界面呈现，是否符合任课教师教学口径？</li>
+  </ul>
+  <p style="color:#6b7a8d;font-size:12px">请将此 HTML 发任课教师/专业带头人确认，线下签字后填写 <code>docs/PRD/S5-cashier/customer-signoff.md</code>。</p>
+</details>
+
+<script>
+  // ===== DEMO_ 假数据 =====
+  const DEMO_receiptPayments = [
+    {date:'2026-06-03', sum:'付电费',     kind:'bank', dir:'out', pay:'转账/ZP-204790', amt:'3,600.00'},
+    {date:'2026-06-08', sum:'收销货款',   kind:'bank', dir:'in',  pay:'电汇/DH-10231',  amt:'120,000.00'},
+    {date:'2026-06-12', sum:'付材料款',   kind:'bank', dir:'out', pay:'转账/ZP-204803', amt:'66,000.00'},
+    {date:'2026-06-18', sum:'收销货款',   kind:'bank', dir:'in',  pay:'转账/ZP-204815', amt:'58,000.00'},
+    {date:'2026-06-26', sum:'提现备用金', kind:'cash', dir:'out', pay:'现金支票/XJ-771',amt:'5,000.00'},
+  ];
+  // 银行存款日记账（含每日结余），期初 186,400
+  const DEMO_journalRows = [
+    {date:'期初',      sum:'承前页',   inc:'',          exp:'',          bal:'186,400.00'},
+    {date:'2026-06-03',sum:'付电费',   inc:'',          exp:'3,600.00',  bal:'182,800.00'},
+    {date:'2026-06-08',sum:'收销货款', inc:'120,000.00',exp:'',          bal:'302,800.00'},
+    {date:'2026-06-12',sum:'付材料款', inc:'',          exp:'66,000.00', bal:'236,800.00'},
+    {date:'2026-06-18',sum:'收销货款', inc:'58,000.00', exp:'',          bal:'294,800.00'},
+    {date:'2026-06-30',sum:'付材料款', inc:'',          exp:'68,400.00', bal:'226,400.00'},
+  ];
+  // 勾对：company(企业日记账) vs bank(对账单)。matched=可勾对；unreached=未达账项
+  const DEMO_company = [
+    {date:'06-08', sum:'收销货款', amt:'120,000.00', key:'A', state:''},
+    {date:'06-12', sum:'付材料款', amt:'66,000.00',  key:'B', state:''},
+    {date:'06-18', sum:'收销货款', amt:'58,000.00',  key:'C', state:''},
+    {date:'06-30', sum:'付材料款', amt:'68,400.00',  key:'',  state:'企业已付银行未付'}, // 企业已付银行未付
+  ];
+  const DEMO_bank = [
+    {date:'06-08', sum:'进账',     amt:'120,000.00', key:'A', state:''},
+    {date:'06-13', sum:'付款',     amt:'66,000.00',  key:'B', state:''},
+    {date:'06-28', sum:'代扣手续费',amt:'600.00',     key:'',  state:'银行已付企业未付'}, // 银行已付企业未付
+    {date:'06-29', sum:'收款',     amt:'12,000.00',  key:'',  state:'银行已收企业未收'}, // 银行已收企业未收
+    // 企业已收银行未收：06-18 的 58,000（对账单未出现）
+  ];
+
+  // ===== 渲染 =====
+  function rpRender(){
+    document.getElementById('DEMO_rpList').innerHTML = DEMO_receiptPayments.map(r=>`
+      <tr><td class="c">${r.date}</td><td class="l">${r.sum}</td>
+      <td class="c"><span class="pill ${r.kind}">${r.kind==='cash'?'现金':'银行'}</span></td>
+      <td class="c"><span class="pill ${r.dir}">${r.dir==='in'?'收':'付'}</span></td>
+      <td class="c">${r.pay}</td><td class="num">${r.amt}</td></tr>`).join('');
+  }
+  function journalRender(){
+    document.getElementById('DEMO_journal').innerHTML = DEMO_journalRows.map(r=>{
+      const cls = r.date==='期初'?'day':'';
+      return `<tr class="${cls}"><td class="c">${r.date}</td><td class="l">${r.sum}</td><td class="c">—</td>
+        <td class="num pos">${r.inc||''}</td><td class="num neg">${r.exp||''}</td><td class="c">借</td><td class="num">${r.bal}</td></tr>`;
+    }).join('');
+    document.getElementById('DEMO_jbal').textContent = '¥'+DEMO_journalRows[DEMO_journalRows.length-1].bal;
+  }
+  function matchRender(){
+    const stCell = s => s.state ? `<span class="pill unreached">未达</span>` : (s.key&&s._m?`<span class="pill matched">已勾</span>`:`<span style="color:#9aa7b5">未勾</span>`);
+    const trClr = s => s.state ? 'style="background:#fffaf0"' : (s._m?'style="background:#f3fbf5"':'');
+    document.getElementById('DEMO_coTbl').innerHTML = DEMO_company.map((s,i)=>`
+      <tr ${trClr(s)}><td class="c"><input type="checkbox" class="ck" ${s._m?'checked':''} onchange="toggle('co',${i})"></td>
+      <td class="c">${s.date}</td><td class="l">${s.sum}${s.state?'<br><span style="font-size:11px;color:#b7791f">'+s.state+'</span>':''}</td>
+      <td class="num">${s.amt}</td><td class="c">${stCell(s)}</td></tr>`).join('');
+    document.getElementById('DEMO_bkTbl').innerHTML = DEMO_bank.map((s,i)=>`
+      <tr ${trClr(s)}><td class="c"><input type="checkbox" class="ck" ${s._m?'checked':''} onchange="toggle('bk',${i})"></td>
+      <td class="c">${s.date}</td><td class="l">${s.sum}${s.state?'<br><span style="font-size:11px;color:#b7791f">'+s.state+'</span>':''}</td>
+      <td class="num">${s.amt}</td><td class="c">${stCell(s)}</td></tr>`).join('');
+    const u = DEMO_company.filter(s=>s.state).length + DEMO_bank.filter(s=>s.state).length + 1; // +企业已收银行未收(06-18)
+    document.getElementById('DEMO_unreachCnt').textContent = u;
+  }
+  function toggle(side,i){ const arr = side==='co'?DEMO_company:DEMO_bank; arr[i]._m=!arr[i]._m; matchRender(); }
+  function autoMatch(){
+    if(EXAM){ alert('考核模式下「自动对账」禁用，请手工逐笔勾对。'); return; }
+    DEMO_company.forEach(s=>{ if(s.key) s._m=true; });
+    DEMO_bank.forEach(s=>{ if(s.key) s._m=true; });
+    matchRender();
+  }
+  function resetMatch(){ DEMO_company.forEach(s=>s._m=false); DEMO_bank.forEach(s=>s._m=false); matchRender(); }
+
+  // ===== 交互：步骤 / 模式 / 折叠 / 类别 =====
+  let CUR=1, EXAM=false, KIND='cash';
+  function go(n){
+    CUR=n;
+    document.querySelectorAll('.steps .step').forEach(el=>{
+      const s=+el.dataset.s; el.classList.toggle('cur',s===n);
+      if(s<n && s!==0) el.classList.add('done');
+    });
+    [1,2,3,4,5].forEach(i=>document.getElementById('view'+i).classList.toggle('hide',i!==n));
+  }
+  function setKind(k){ KIND=k; document.getElementById('tbCash').classList.toggle('on',k==='cash'); document.getElementById('tbBank').classList.toggle('on',k==='bank'); }
+  function fold(){ const a=document.getElementById('DEMO_aside'); a.classList.toggle('collapsed');
+    a.querySelector('.fold').textContent = a.classList.contains('collapsed')?'»':'折叠 «'; }
+  let timerInt=null, secs=45*60;
+  function toggleMode(){
+    EXAM=!EXAM;
+    const tag=document.getElementById('DEMO_modeTag'), tm=document.getElementById('DEMO_timer'),
+          hint=document.getElementById('DEMO_modeHint'), btn=document.querySelector('.modeToggle'),
+          ab=document.getElementById('autoBtn');
+    if(EXAM){
+      tag.textContent='考核模式'; tag.className='mode exam'; btn.textContent='切换练习模式';
+      hint.innerHTML='<b>考核模式</b>：限时 45 分钟，<b>自动对账禁用</b>，不可订正，到点自动提交。';
+      ab.disabled=true; secs=45*60; clearInterval(timerInt);
+      timerInt=setInterval(()=>{ secs--; const m=String(Math.floor(secs/60)).padStart(2,'0'),s=String(secs%60).padStart(2,'0'); tm.textContent='考核剩余 '+m+':'+s; if(secs<=0){clearInterval(timerInt);alert('demo：考核时间到，自动提交。');} },1000);
+    }else{
+      tag.textContent='练习模式'; tag.className='mode practice'; btn.textContent='切换考核模式';
+      hint.innerHTML='<b>练习模式</b>：不限时，可"自动对账"辅助，可订正重做。';
+      ab.disabled=false; clearInterval(timerInt); tm.textContent='练习不限时';
+    }
+  }
+  // init
+  rpRender(); journalRender(); matchRender(); go(1);
+</script>
+</body>
+</html>

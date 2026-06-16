@@ -40,6 +40,7 @@ onMounted(load)
     <template #header>
       <b>学生工作台 · 待做实训</b>
       <el-button size="small" style="float:right" @click="load">刷新</el-button>
+      <el-button size="small" type="success" plain style="float:right;margin-right:8px" @click="router.push('/student/cashier')">出纳实训</el-button>
     </template>
     <el-table :data="rows" stripe>
       <el-table-column prop="title" label="实训任务" min-width="220" />

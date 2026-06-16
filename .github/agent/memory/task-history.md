@@ -6,6 +6,59 @@
 
 ## 任务记录
 
+### [TASK-019] S10a 助教 web 入口 + 学生端 ChatPanel（前端）
+- **日期**：2026-06-16 ｜ **类型**：feat（web + 前端，承 TASK-016 后端地基）
+- **摘要**：**web**：`AssistantController` POST `/api/assistant/messages`（body AskMessageRequest，Idempotency-Key 头）。SecurityConfig **未改**（anyRequest().authenticated() 已覆盖 /api/assistant/**，考核禁用在业务层 AssistantPolicy 裁决，不走路径 RBAC，也避开并发 admin/S5 同改）。ArchitectureTest 加**规则7 assistant_is_outermost**（最外围域）。`AssistantApiIT`（MockMvc+真JWT）2 例（认证问概念 200 / 未认证 401）。**前端**：`apps/web/src/modules/assistant`——`api/assistant.ts`(**裸 fetch** 非生成 SDK，避并发高频改的 api-client，Bearer 取 localStorage；SSE 后续也用它)+barrel+`ChatPanel.vue`(三态条 考核禁用/交卷后精讲/练习/概念 + 气泡 + **取数留痕小标签** + Enter 发送 + crypto.randomUUID 幂等)。Workspace 任务条加「🤖 BizClaw 助手」按钮 + el-drawer 装 ChatPanel，传 studentTaskId/mode/status；submit 成功置 taskStatus=GRADED 解锁精讲态。
+- **变更文件**：`finlab-assistant/{dto/AskMessageRequest,web/AssistantController}`、`ArchitectureTest.java`(规则7)、`AssistantApiIT`、`apps/web/src/modules/assistant/**`、`portals/student/workspace/Workspace.vue`
+- **测试**：ArchUnit **7/7**；AssistantApiIT 2 + AssistantServiceIT 4 真 MySQL 绿；assistant 单测仍 21；**vue-tsc --noEmit + vite build 绿**；全反应堆 BUILD SUCCESS。
+- **注意**：**剩余 S10a**：真 provider 适配器(Anthropic/国产)+config、SSE 流式、OpenAPI/SDK 重生成、E2E（需后端重打 jar 含 V12+assistant 重启 8888——并发会话在用共享实例，**未代重启**）。然后 S10b 教师助手。决策 ADR-007/008。
+
+### [TASK-018] 操作日志真实化 — 决策 + 交接（下个会话续跑，未开工）
+- **日期**：2026-06-16 ｜ **类型**：plan/handoff（无代码）
+- **摘要**：用户确认操作日志要**做成真实记录**（当前 AdminLogs 是示例稿，无审计表/无捕获/created_by 恒 null）。因本会话上下文将满，用户改在**新会话续做**。完整设计与续跑步骤已写入 `docs/PRD/audit-log/workpad.md`：占 **V13__audit_log.sql**(V11=S5/V12=S10 已占)；bootstrap `com.finlab.audit` 放 PO/Mapper + **AuditInterceptor**(JwtAuthFilter 后,afterCompletion 记 POST/PUT/DELETE /api/**,取 CurrentContext+status→OK/DENY/FAIL+IP,路径→中文动作标签) + `GET /api/admin/audit-logs`(ROLE_ADMIN) + AdminLogs 改查真实 + IT。无侵入不改各 service。
+- **变更文件**：`docs/PRD/audit-log/workpad.md`（新增交接稿）；本条
+- **下一步（新会话）**：读 `docs/PRD/audit-log/workpad.md` 直接从建表+拦截器开工；开工前 `ls db/migration` 确认 V13 仍空闲。**改后端须重打 8888 jar；多会话并发改共享文件先 Read。**
+
+### [TASK-017] 前端品牌化 + 页面设计打磨 + 操作日志页（纯前端，零冲突）
+- **日期**：2026-06-16 ｜ **类型**：feat/UX（纯前端，无后端/迁移，避开并发 V11/S5/S10）
+- **摘要**：用户要求加公司名「链友融」+ 页面/登录专业化。① 品牌：系统名=**链友融 · 财务综合实训平台**（index.html title、PortalLayout 顶栏 logo「链」+公司名+系统名、Login 品牌面板、页脚 © 链友融）。② **设计令牌升级** `tokens.css`：品牌渐变/圆角/阴影/中性色 + **对齐 Element Plus 主色 `--el-color-primary` 到品牌蓝**(全站组件统一)+el-card/表头/滚动条全局样式。③ **登录页重设计**：左品牌渐变面板+右表单(图标输入框+3 演示卡片入口)，响应式。④ PortalLayout 顶栏(logo/品牌/端 chip/头像)+侧栏(圆角 active=brand-soft)+上下文条打磨。⑤ **操作日志页 AdminLogs.vue**(替占位)：读侧设计稿——info 横幅(业务表已留痕,集中审计待后端)+筛选条+审计表，7 条示例含"分配岗位 出纳+记账→拒绝·不相容职务分离"红标。
+- **变更文件**：`apps/web/{shared/styles/tokens.css, index.html, portals/Login.vue, app/layouts/PortalLayout.vue, portals/admin/AdminLogs.vue, app/router}`
+- **测试**：vue-tsc+vite build 绿；verify.sh exit 0；Playwright E2E 4/4 无回归（demo 按钮改原生 button 文案"学生端"等，getByRole 正则仍命中）；截图 redesign-* 已存 e2e/screenshots。
+- **注意**：纯前端，未碰后端/迁移/S5/S10 文件。操作日志为示例版式稿，真实审计待后端。注：TASK-016 被 S10a 助教后端占用（并发会话）。
+
+### [TASK-016] S10a BizClaw 助教后端地基（policy+engine+tools+service+DB，IT 全绿）
+- **日期**：2026-06-16 ｜ **类型**：feat（白盒：助教防作弊裁决 + Tool-calling 编排）
+- **摘要**：新增最外围域 `finlab-assistant`，TDD 落 S10a 后端地基（仍用 Mock provider，无需 API Key）。**纯领域白盒**：`AssistantPolicy`（角色×模式×作答状态→工具白名单：考核全禁/练习不泄答案/交卷后解锁标准答案/教师全权，单测8）、`AssistantConversationEngine`（agentic loop：裁决拒绝短路不调LLM、白名单外工具拒 ASSISTANT_TOOL_FORBIDDEN、轮次上限 LOOP_EXCEEDED、token+grounding 累计，单测5）、`PromptAssembler`。**SPI**：`LlmClient`(chat/chatStream)+中性 LlmRequest/Message/ToolSpec/ToolCall/Turn（loop 在引擎不在适配器→适配器极薄）。**工具集** `AssistantToolGateway`（5 工具映射 accounting-api/grading 公开接口，账套/期间/作答 id 一律取服务端 ctx、仅 accountCode 收模型入参；GRADING_FINDINGS 不泄标准答案数字、STANDARD_ANSWER 受白名单控；单测8）。**V12__assistant.sql**（conversation/message，红线齐全）。**AssistantServiceImpl**（@Service，无 @Transactional 保留痕）：**上下文服务端可信派生**（mode/status/账套经 TrainingService 按当前学生作答派生，前端伪造 mode 绕不过考核禁用；非本人作答 ASSISTANT_TASK_NOT_FOUND）、裁决拒绝落 DENIED 留痕、幂等键落 ASSISTANT 行、异常落 FAILED+抛 ASSISTANT_UNAVAILABLE（旁路）。
+- **变更文件**：`finlab-assistant/**`（新模块，pom 依赖 common/accounting-api/grading/training/mybatis-plus/jackson）、父 pom（注册 module+depMgmt）、`finlab-bootstrap/pom.xml`（加 assistant 依赖）、`V12__assistant.sql`、`AssistantServiceIT`
+- **测试**：assistant 单测 **21**（policy8+engine5+gateway8）；**AssistantServiceIT 4/4 真 MySQL**（练习可答+取数留痕+落库 / 幂等 / 考核 DENIED 留痕 / 纯概念无工具）；ArchUnit 6/6；全反应堆 BUILD SUCCESS。决策见 ADR-007/008。
+- **注意**：**剩余 S10a**：web 层(AssistantController + SSE + SecurityConfig /api/assistant/** + ArchUnit assistant 断言) + 真 provider 适配器(Anthropic/国产)+config + OpenAPI/SDK；然后 S10b 教师助手 + 前端。**并发**：SecurityConfig/packages/api-client 被 TASK-015(admin) 等会话同改，step5 改 SecurityConfig 前务必先 Read。下一个 ADR 看 decisions-log 末尾顺延。
+
+### [TASK-015] 管理端用户/岗位管理（做厚 admin，零冲突收口 S0 缺口）
+- **日期**：2026-06-16 ｜ **类型**：feat（管理端；选"零冲突"方向避开并发的 S5/S10）
+- **摘要**：S0 建了 `UserService.assignPosts`(不相容职务分离白盒校验)但**一直无端点/UI**——本次补齐。iam 加 `UserService.listUsers/createUser`(+UserMapper/PasswordEncoder 注入；createUser 账号唯一校验、BCrypt、id=max+1 避开种子固定 id)、`AdminUserController`(GET/POST /api/iam/users、PUT /{id}/posts)、DTO(AdminUserView/CreateUserRequest/AssignPostsRequest/IdResponse[iam 自有,不依赖 accounting-api])。SecurityConfig 加 `/api/iam/users/** ROLE_ADMIN`。前端 modules/iam/api/users + AdminUsers.vue(用户表+建用户 dialog+分配岗位 dialog,冲突岗位保存时后端 400 提示),路由 /admin/users 替占位。**复用现有 V9 表,零迁移,不碰 S5/S10 文件**。
+- **变更文件**：`finlab-iam/{UserService,dto/*,web/AdminUserController}`、`SecurityConfig`、`apps/web/{modules/iam/api/users.ts,index.ts,portals/admin/AdminUsers.vue,app/router}`、`packages/api-client`(regen)、`AdminUserIT`
+- **测试**：AdminUserIT 2（列表含种子/建用户/分配出纳+记账→400 INCOMPATIBLE_DUTIES/相容通过 + 非管理员 403/401）真 MySQL 绿；ArchUnit 6/6；verify.sh exit 0。**不相容职务分离白盒规则首次有 UI 入口**。
+- **注意**：**未重打/重启共享 8888 后端**——避开 S5/S10 并发会话在用的运行实例；IT+build 已证。要在浏览器用 /admin/users 需有人重启后端(含全员工作树最新)。这不是编号切片，属 S0/admin 增厚。
+
+### [TASK-014] S4 教师端 — 补 grill-me 正式立项（转正 ✅）
+- **日期**：2026-06-16 ｜ **类型**：docs（立项收口，无业务代码改动）
+- **摘要**：把 S4 从"功能完成/WIP"补成正式立项。spec.md 加 **grill-me 审讯纪要（Q1-Q6 拍板）**：Q1 题库/统计**全教师共享**（用户拍板，有意非缺口，按教师隔离列入不做）；Q2 发布=标准答案快照复制（案例改不影响已发布任务）；Q3 统计用生效分；Q4 及格线固定 60；Q5 读时实时聚合；Q6 不碰他域 infra（ArchUnit 强制）。平台红线核对过（账套/岗位/留痕/软删）。CLAUDE.md §12 S4 🔵→✅、§1 当前切片行同步（S0-S4 done，S5 另会话进行中）。
+- **变更文件**：`docs/PRD/S4-teacher/spec.md`、CLAUDE.md §1/§12、project-memory、本文件
+- **注意**：S4 立项决策已锁；无代码改动故未重跑构建（上一条 TASK-012 已 verify 绿）。**并发告警**：本会话期间另有 S5(出纳,HTML demo 步) + S10(BizClaw 智能助教,grill-me 立项 TASK-013) 两会话在同一工作树 + 共享记忆文件，改 CLAUDE/记忆/decisions-log 前务必先 Read（ADR 已到 008，下一个用 ADR-009）。
+
+### [TASK-013] S10 BizClaw 智能助教 — grill-me 立项
+- **日期**：2026-06-16 ｜ **类型**：docs/设计（grill-me P0 正式立项，未写业务代码）
+- **摘要**：用户要求加 BizClaw 智能 AI 辅助学生/教师处理与解答实训内容。先架构设计咨询，再按 CLAUDE.md §9 P0 走 6 轮 grill-me 审讯锁定边界，产出 `docs/PRD/S10-bizclaw-assistant/{spec.md,workpad.md}`。**关键边界（用户逐条拍板）**：①考核模式**全禁**助手，仅练习+交卷后可用；②**Tool-calling 架构**——AI 经系统只读接口工具自取数据再回复，管控点=工具白名单由纯 Java `AssistantPolicy` 按 角色×模式×作答状态裁决（白盒防作弊）；③标准答案工具学生侧**交卷后才解锁**，工具强制带 CurrentContext 只读本人当前账套；④hintLevel 教师逐题设；⑤AI 生成标准答案=**草稿，教师手动保存才生效**，学情/评语纯参考不写判分库；⑥AI **旁路绝不阻塞**记账/判分，失败落记录+提示，额度/并发管理员配、学校付费、幂等去重；⑦**双轨可切换 provider**（LlmClient SPI，密钥走环境变量）；⑧概念答疑 MVP 用模型自身知识+prompt 约束（知识库二期）；⑨会话持久留存，学生可看不可删、教师/管理员可查。⑩**MVP 两端都做**，内部拆 S10a(地基+学生答疑)/S10b(教师助手)/S10c(加固)。用户直接决策签字，**跳过 HTML demo 直接进 Vue**，验收四条端到端全用真模型真数据。
+- **变更文件**：`docs/PRD/S10-bizclaw-assistant/{spec.md,workpad.md}`（新增）；`decisions-log.md`（ADR-007/008）；本文件
+- **注意**：新增域模块 `finlab-assistant` 复用 teaching 的"只引他域公开接口"范式（ADR-006），最外围无环。下一步从 step4(前端原型) 或 step6/7(后端地基) 起，开工前与用户确认入口。CLAUDE.md §12 切片清单行 + project-memory 当前阶段行由用户亲自维护，未代改。
+
+### [TASK-012] S4 节点收口：术语 + 边界硬化 + 复核
+- **日期**：2026-06-16 ｜ **类型**：chore/docs（S4 节点完成的形式收尾）
+- **摘要**：把 S4 从"功能绿"推进到"节点完成"。① ubiquitous-language 补 §7 教学组织术语（case/caseStandardLine/publishCase/progress/taskStats/distribution/passRate）。② **ArchUnit 加 2 条规则** training_infra_not_leaked/grading_infra_not_leaked，把"外围域不碰他域 .infra"从约定升级为测试强制（**ArchUnit 6/6 绿**）——坐实 ADR-006。③ decisions-log 补 **ADR-006**（teaching 复用上游公开接口聚合，不建独立读模型/不碰他域表）。④ S4 workpad 写 §7 十问复核。module-map 已准确无需改。
+- **变更文件**：`docs/ubiquitous-language.md`(§7)、`ArchitectureTest.java`(+2 规则)、`.github/agent/memory/decisions-log.md`(ADR-006)、`docs/PRD/S4-teacher/workpad.md`、CLAUDE.md §12 S4、project-memory(ArchUnit 6)
+- **测试**：ArchitectureTest 6/6；verify.sh exit 0。
+- **注意**：S4 五项子功能齐 + IT + E2E 4/4 + 形式收尾完成；仍差 grill-me 正式立项一步（用户口径 WIP）。training/grading 未拆 -api，故用"infra 不外溢"等效保护其内部。
+
 ### [TASK-011] S0-S3 收尾：按切片入库 + 文档状态同步
 - **日期**：2026-06-16 ｜ **类型**：chore（收尾，无业务代码改动）
 - **摘要**：S0-S3（及已完成的 S4）功能/测试/E2E 早已绿但从未入库（首提交仅 S0 骨架 68 文件，之后 39 改+197 新未提交）。按切片把工作树快照入库：`feat(S0)` 认证授权 / `feat(S1)` 核算引擎 / `feat(S2)` 判分闭环 / `feat(S3)` 凭证工作区 / `feat(S4)` 教师端(TASK-010，标注未走 grill-me 立项) / `chore(web)` 跨切片前端外壳与构建 / `docs` 收尾闭环，共 7 commit（均在 main，未 push/merge，守红线）。同步修文档脱节：CLAUDE.md §1/§12 状态(S1 🔵→✅、S2 ⬜→✅)、S1 workpad 12 步勾选口径 + 补 §7 十问复核、project-memory 当前阶段(补 S3 ✅ + 入库)。

@@ -9,12 +9,18 @@ import { trainingApi } from '@/modules/training'
 import type { GradingResultView } from '@/modules/grading'
 import VoucherEntry from './VoucherEntry.vue'
 import type { Acct } from './F7Dialog.vue'
+import { ChatPanel } from '@/modules/assistant'
 
 const session = useSessionStore()
 const setId = ref<number | null>(session.accountSetId)
 const period = ref(session.period || '2026-03')
 const mode = ref<'PRACTICE' | 'EXAM'>(session.trainingMode)
 const taskTitle = ref('实训工作区')
+
+// —— BizClaw 助手 ——
+const assistantOpen = ref(false)
+const studentTaskId = ref<number | null>(null)
+const taskStatus = ref<string>('IN_PROGRESS')
 
 // —— 步骤 ——
 const steps = [
@@ -101,6 +107,7 @@ async function submit(auto = false) {
   cur.value = 4
   try {
     grading.value = (await trainingApi.submitTask(session.taskId)) ?? null
+    taskStatus.value = 'GRADED'   // 交卷后助教解锁错题精讲（标准答案工具）
     ElMessage.success(`判分完成：${grading.value?.score} 分`)
   } catch (e) { ElMessage.error(String(e)) } finally { gradingLoading.value = false }
 }
@@ -126,7 +133,12 @@ onMounted(async () => {
   if (session.taskId) {
     try {
       const mine = (await trainingApi.listStudentTasks()).find(t => t.taskId === session.taskId)
-      if (mine) { taskTitle.value = mine.title ?? taskTitle.value; mode.value = (mine.mode as 'PRACTICE' | 'EXAM') ?? mode.value }
+      if (mine) {
+        taskTitle.value = mine.title ?? taskTitle.value
+        mode.value = (mine.mode as 'PRACTICE' | 'EXAM') ?? mode.value
+        studentTaskId.value = mine.studentTaskId ?? null
+        taskStatus.value = mine.status ?? taskStatus.value
+      }
     } catch { /* ignore */ }
   }
   await loadAccounts()
@@ -151,6 +163,7 @@ onUnmounted(() => clearInterval(timer))
       <span class="pill clock" :class="{ warn: mode === 'EXAM' && remain < 300 }">⏱ {{ clock }}</span>
       <span class="pill">进度 {{ progress }}%</span>
       <el-button size="small" type="warning" plain :disabled="!activated" @click="submit(false)">提交判分</el-button>
+      <el-button size="small" type="success" plain @click="assistantOpen = true">🤖 BizClaw 助手</el-button>
     </div>
 
     <!-- 步骤导航 -->
@@ -290,6 +303,11 @@ onUnmounted(() => clearInterval(timer))
         </section>
       </main>
     </div>
+
+    <!-- BizClaw 智能助教抽屉 -->
+    <el-drawer v-model="assistantOpen" title="🤖 BizClaw 智能助教" direction="rtl" size="430px">
+      <ChatPanel :student-task-id="studentTaskId" :mode="mode" :task-status="taskStatus" style="height: 100%" />
+    </el-drawer>
   </div>
 </template>
 

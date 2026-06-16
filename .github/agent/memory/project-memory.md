@@ -14,7 +14,7 @@
 | 业务场景 | 职业院校财会专业实训：建账→记账→账簿报表→纳税→自动判分 |
 | 对标 | 网中网（教学组织/判分）+ 用友/金蝶（业务内核） |
 | 决策/签字人 | 学院教务/专业带头人 + 任课教师 |
-| 当前阶段 | S0 ✅（真 JWT 登录 + RBAC + 职务分离）/ S1 ✅ / S2 ✅ / S3 ✅（凭证录入仿真工作区）；S0-S3 已按切片入库（2026-06-16 收尾）。S4 教师端有脚手架(WIP)未立项验收 |
+| 当前阶段 | S0✅/S1✅/S2✅/S3✅/**S4✅（教师端，已补 grill-me 立项 Q1-Q6 拍板转正）**；S0-S4 已入库。并发：S5 出纳(另会话,HTML demo 步)、S10 BizClaw 智能助教(另会话,grill-me 立项/ADR-007-008) 进行中 |
 | 主语言 | Java 17（后端）/ TypeScript（前端） |
 | 后端框架 | Spring Boot 3.2.5 + MyBatis-Plus 3.5.7（Maven 多模块） |
 | 前端框架 | Vue 3 + Vite + Element Plus + Pinia + vue-router |
@@ -34,7 +34,7 @@ packages/api-client = openapi-typescript 从 docs/openapi.yaml 生成的 TS SDK�
 
 ### 核心特征
 - **后端 Maven 多模块、一域一模块**；仅核算引擎拆 `accounting-api`(契约)+`accounting-core`(实现)，外围域只依赖 `-api`。
-- **依赖方向双重保护**：Maven 物理强制（核心 classpath 无外围）+ bootstrap 里 ArchUnit 4 条规则（无环 / core 不外溢 / 核心不认外围 / common 纯净）。
+- **依赖方向双重保护**：Maven 物理强制（核心 classpath 无外围）+ bootstrap 里 ArchUnit **6 条规则**（无环 / accounting.core 不外溢 / 核心不认外围 / common 纯净 / **training.infra 不外溢 / grading.infra 不外溢**——外围域须经公开接口，S4 teaching 复用范式）。
 - **前后端按域同构**：`web/src/modules/<域>` ↔ 后端 `finlab-<域>-*`；前端 `portals/<端>` 是整页/布局层（后端无此概念）。
 - **领域纯净**：借贷平衡/结转/判分等领域逻辑用不依赖 Spring/DB 的纯 Java，持久化隔离在 `infra` 包。
 - **请求上下文**：`CurrentContext`（common ThreadLocal，JwtAuthFilter set/clear）承载 tenantId/userId；服务取租户、控制器取当前用户（堵越权），未设时租户回退 1（便于服务层 IT 直调）。

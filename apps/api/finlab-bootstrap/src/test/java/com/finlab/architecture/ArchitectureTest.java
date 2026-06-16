@@ -41,4 +41,25 @@ class ArchitectureTest {
             .should().dependOnClassesThat()
             .resideInAnyPackage("com.finlab.tax..", "com.finlab.training..",
                 "com.finlab.grading..", "com.finlab.teaching..", "com.finlab.iam..");
+
+    /** 规则5：training 持久化内部不外溢——只 training 包内可依赖 training.infra（外围域须经其公开接口，S4 teaching 复用范式）。 */
+    @ArchTest
+    static final ArchRule training_infra_not_leaked =
+        classes().that().resideInAPackage("com.finlab.training.infra..")
+            .should().onlyHaveDependentClassesThat()
+            .resideInAnyPackage("com.finlab.training..");
+
+    /** 规则6：grading 持久化内部不外溢——只 grading 包内可依赖 grading.infra。 */
+    @ArchTest
+    static final ArchRule grading_infra_not_leaked =
+        classes().that().resideInAPackage("com.finlab.grading.infra..")
+            .should().onlyHaveDependentClassesThat()
+            .resideInAnyPackage("com.finlab.grading..");
+
+    /** 规则7：assistant 是最外围域——核心/外围域都不得依赖它（只 assistant 自身可依赖 assistant，bootstrap 仅运行期组装无编译依赖）。 */
+    @ArchTest
+    static final ArchRule assistant_is_outermost =
+        classes().that().resideInAPackage("com.finlab.assistant..")
+            .should().onlyHaveDependentClassesThat()
+            .resideInAnyPackage("com.finlab.assistant..");
 }

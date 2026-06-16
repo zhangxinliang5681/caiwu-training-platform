@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/iam/users/{userId}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["assignPosts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/grading/tasks/{taskId}/standard": {
         parameters: {
             query?: never;
@@ -116,6 +132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/iam/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -139,9 +171,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -180,6 +212,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account-sets/{setId}/reconciliation/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reconcile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account-sets/{setId}/reconciliation/bank-statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordStatement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account-sets/{setId}/close": {
         parameters: {
             query?: never;
@@ -190,6 +254,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account-sets/{setId}/cashier/receipt-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["record"];
         delete?: never;
         options?: never;
         head?: never;
@@ -221,7 +301,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -484,6 +564,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account-sets/{setId}/cashier/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["journal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account-sets/{setId}/cashier/bank-book-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bankBookCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account-sets/{id}/opening-balanced": {
         parameters: {
             query?: never;
@@ -520,6 +632,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AssignPostsRequest: {
+            posts?: string[];
+        };
         StandardLineDto: {
             accountCode?: string;
             accountName?: string;
@@ -581,6 +696,13 @@ export interface components {
             businessDesc?: string;
             lines?: components["schemas"]["StandardLineDto"][];
         };
+        CreateUserRequest: {
+            username?: string;
+            displayName?: string;
+            role?: string;
+            password?: string;
+            posts?: string[];
+        };
         LoginRequest: {
             username?: string;
             password?: string;
@@ -626,6 +748,47 @@ export interface components {
             /** Format: int32 */
             attachmentCount?: number;
             entries?: components["schemas"]["VoucherEntryDto"][];
+        };
+        BankReconciliationView: {
+            companyBalance?: number;
+            bankBalance?: number;
+            companyAdjusted?: number;
+            bankAdjusted?: number;
+            balanced?: boolean;
+            difference?: number;
+            outstanding?: components["schemas"]["OutstandingRow"][];
+        };
+        OutstandingRow: {
+            type?: string;
+            side?: string;
+            ref?: string;
+            direction?: string;
+            amount?: number;
+        };
+        BankStatementDto: {
+            period?: string;
+            endingBalance?: number;
+            source?: string;
+            lines?: components["schemas"]["Line"][];
+        };
+        Line: {
+            /** Format: date */
+            date?: string;
+            summary?: string;
+            direction?: string;
+            amount?: number;
+            counterparty?: string;
+        };
+        ReceiptPaymentDto: {
+            kind?: string;
+            direction?: string;
+            /** Format: date */
+            date?: string;
+            summary?: string;
+            amount?: number;
+            counterparty?: string;
+            settleMethod?: string;
+            billNo?: string;
         };
         CreateAuxiliaryItemRequest: {
             auxType?: string;
@@ -727,6 +890,15 @@ export interface components {
             /** Format: int32 */
             lineCount?: number;
         };
+        AdminUserView: {
+            /** Format: int64 */
+            id?: number;
+            username?: string;
+            displayName?: string;
+            role?: string;
+            status?: string;
+            posts?: string[];
+        };
         CoaTemplateView: {
             industry?: string;
             code?: string;
@@ -824,6 +996,25 @@ export interface components {
             accountName?: string;
             rows?: components["schemas"]["AuxiliaryBalanceRow"][];
         };
+        CashierJournalView: {
+            kind?: string;
+            opening?: number;
+            rows?: components["schemas"]["JournalRow"][];
+            closing?: number;
+        };
+        JournalRow: {
+            /** Format: date */
+            date?: string;
+            summary?: string;
+            receipt?: number;
+            payment?: number;
+            balance?: number;
+        };
+        BookCheckView: {
+            cashierJournalClosing?: number;
+            generalLedgerClosing?: number;
+            reconciled?: boolean;
+        };
         BalancedResponse: {
             balanced?: boolean;
         };
@@ -843,6 +1034,30 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    assignPosts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignPostsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     setStandard: {
         parameters: {
             query?: never;
@@ -1047,6 +1262,50 @@ export interface operations {
             };
         };
     };
+    list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminUserView"][];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUserRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IdResponse"];
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;
@@ -1071,7 +1330,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1091,7 +1350,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1163,6 +1422,56 @@ export interface operations {
             };
         };
     };
+    reconcile: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path: {
+                setId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BankReconciliationView"];
+                };
+            };
+        };
+    };
+    recordStatement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankStatementDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IdResponse"];
+                };
+            };
+        };
+    };
     close: {
         parameters: {
             query: {
@@ -1182,6 +1491,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    record: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path: {
+                setId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptPaymentDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IdResponse"];
+                };
             };
         };
     };
@@ -1209,7 +1546,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1589,6 +1926,55 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AuxiliaryBalanceView"];
+                };
+            };
+        };
+    };
+    journal: {
+        parameters: {
+            query: {
+                period: string;
+                kind: string;
+            };
+            header?: never;
+            path: {
+                setId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashierJournalView"];
+                };
+            };
+        };
+    };
+    bankBookCheck: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path: {
+                setId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookCheckView"];
                 };
             };
         };

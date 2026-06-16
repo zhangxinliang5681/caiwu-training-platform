@@ -6,6 +6,27 @@ servers:
 - url: http://localhost
   description: Generated server url
 paths:
+  /api/iam/users/{userId}/posts:
+    put:
+      tags:
+      - admin-user-controller
+      operationId: assignPosts
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignPostsRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
   /api/grading/tasks/{taskId}/standard:
     put:
       tags:
@@ -173,6 +194,37 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/IdResponse'
+  /api/iam/users:
+    get:
+      tags:
+      - admin-user-controller
+      operationId: list
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminUserView'
+    post:
+      tags:
+      - admin-user-controller
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IdResponse'
   /api/auth/login:
     post:
       tags:
@@ -195,7 +247,7 @@ paths:
     get:
       tags:
       - account-set-controller
-      operationId: list
+      operationId: list_1
       responses:
         "200":
           description: OK
@@ -208,7 +260,7 @@ paths:
     post:
       tags:
       - account-set-controller
-      operationId: create
+      operationId: create_1
       requestBody:
         content:
           application/json:
@@ -267,6 +319,55 @@ paths:
       responses:
         "200":
           description: OK
+  /api/account-sets/{setId}/reconciliation/reconcile:
+    post:
+      tags:
+      - reconciliation-controller
+      operationId: reconcile
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/BankReconciliationView'
+  /api/account-sets/{setId}/reconciliation/bank-statement:
+    post:
+      tags:
+      - reconciliation-controller
+      operationId: recordStatement
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BankStatementDto'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IdResponse'
   /api/account-sets/{setId}/close:
     post:
       tags:
@@ -287,6 +388,36 @@ paths:
       responses:
         "200":
           description: OK
+  /api/account-sets/{setId}/cashier/receipt-payments:
+    post:
+      tags:
+      - cashier-controller
+      operationId: record
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptPaymentDto'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IdResponse'
   /api/account-sets/{setId}/carry-forward:
     post:
       tags:
@@ -315,7 +446,7 @@ paths:
     post:
       tags:
       - auxiliary-controller
-      operationId: create_1
+      operationId: create_2
       parameters:
       - name: setId
         in: path
@@ -659,6 +790,59 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/AuxiliaryBalanceView'
+  /api/account-sets/{setId}/cashier/journal:
+    get:
+      tags:
+      - cashier-controller
+      operationId: journal
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: kind
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CashierJournalView'
+  /api/account-sets/{setId}/cashier/bank-book-check:
+    get:
+      tags:
+      - cashier-controller
+      operationId: bankBookCheck
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/BookCheckView'
   /api/account-sets/{id}/opening-balanced:
     get:
       tags:
@@ -701,6 +885,13 @@ paths:
                   $ref: '#/components/schemas/AccountView'
 components:
   schemas:
+    AssignPostsRequest:
+      type: object
+      properties:
+        posts:
+          type: array
+          items:
+            type: string
     StandardLineDto:
       type: object
       properties:
@@ -811,6 +1002,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StandardLineDto'
+    CreateUserRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        displayName:
+          type: string
+        role:
+          type: string
+        password:
+          type: string
+        posts:
+          type: array
+          items:
+            type: string
     LoginRequest:
       type: object
       properties:
@@ -892,6 +1098,85 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/VoucherEntryDto'
+    BankReconciliationView:
+      type: object
+      properties:
+        companyBalance:
+          type: number
+        bankBalance:
+          type: number
+        companyAdjusted:
+          type: number
+        bankAdjusted:
+          type: number
+        balanced:
+          type: boolean
+        difference:
+          type: number
+        outstanding:
+          type: array
+          items:
+            $ref: '#/components/schemas/OutstandingRow'
+    OutstandingRow:
+      type: object
+      properties:
+        type:
+          type: string
+        side:
+          type: string
+        ref:
+          type: string
+        direction:
+          type: string
+        amount:
+          type: number
+    BankStatementDto:
+      type: object
+      properties:
+        period:
+          type: string
+        endingBalance:
+          type: number
+        source:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Line'
+    Line:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        summary:
+          type: string
+        direction:
+          type: string
+        amount:
+          type: number
+        counterparty:
+          type: string
+    ReceiptPaymentDto:
+      type: object
+      properties:
+        kind:
+          type: string
+        direction:
+          type: string
+        date:
+          type: string
+          format: date
+        summary:
+          type: string
+        amount:
+          type: number
+        counterparty:
+          type: string
+        settleMethod:
+          type: string
+        billNo:
+          type: string
     CreateAuxiliaryItemRequest:
       type: object
       properties:
@@ -1061,6 +1346,24 @@ components:
         lineCount:
           type: integer
           format: int32
+    AdminUserView:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        displayName:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+        posts:
+          type: array
+          items:
+            type: string
     CoaTemplateView:
       type: object
       properties:
@@ -1246,6 +1549,42 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuxiliaryBalanceRow'
+    CashierJournalView:
+      type: object
+      properties:
+        kind:
+          type: string
+        opening:
+          type: number
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/JournalRow'
+        closing:
+          type: number
+    JournalRow:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        summary:
+          type: string
+        receipt:
+          type: number
+        payment:
+          type: number
+        balance:
+          type: number
+    BookCheckView:
+      type: object
+      properties:
+        cashierJournalClosing:
+          type: number
+        generalLedgerClosing:
+          type: number
+        reconciled:
+          type: boolean
     BalancedResponse:
       type: object
       properties:

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.finlab</groupId>
+    <artifactId>finlab-parent</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+  </parent>
+  <artifactId>finlab-assistant</artifactId>
+  <description>BizClaw 智能助教（最外围域：Tool-calling 自取数据，AssistantPolicy 白盒防作弊，LlmClient 双轨 SPI）</description>
+
+  <dependencies>
+    <dependency><groupId>com.finlab</groupId><artifactId>finlab-common</artifactId></dependency>
+    <!-- 只读复用他域公开接口（Tool-calling 取数 + 可信派生作答上下文）：accounting 报表/科目 + grading 判分 + training 作答状态。不碰其 infra（守 ArchUnit）。 -->
+    <dependency><groupId>com.finlab</groupId><artifactId>finlab-accounting-api</artifactId></dependency>
+    <dependency><groupId>com.finlab</groupId><artifactId>finlab-grading</artifactId></dependency>
+    <dependency><groupId>com.finlab</groupId><artifactId>finlab-training</artifactId></dependency>
+    <!-- 持久化 + Spring（会话/消息落库）；工具入参 JSON 解析 -->
+    <dependency><groupId>com.baomidou</groupId><artifactId>mybatis-plus-spring-boot3-starter</artifactId><version>3.5.7</version></dependency>
+    <dependency><groupId>org.springframework</groupId><artifactId>spring-webmvc</artifactId></dependency>
+    <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
+  </dependencies>
+</project>
