@@ -1,0 +1,1266 @@
+openapi: 3.0.1
+info:
+  title: OpenAPI definition
+  version: v0
+servers:
+- url: http://localhost
+  description: Generated server url
+paths:
+  /api/grading/tasks/{taskId}/standard:
+    put:
+      tags:
+      - grading-controller
+      operationId: setStandard
+      parameters:
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/StandardLineDto'
+        required: true
+      responses:
+        "200":
+          description: OK
+  /api/training/tasks:
+    get:
+      tags:
+      - training-controller
+      operationId: tasks
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrainingTaskView'
+    post:
+      tags:
+      - training-controller
+      operationId: publish
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishTaskRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+  /api/training/tasks/{taskId}/submit:
+    post:
+      tags:
+      - training-controller
+      operationId: submit
+      parameters:
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/GradingResultView'
+  /api/training/tasks/{taskId}/start:
+    post:
+      tags:
+      - training-controller
+      operationId: start
+      parameters:
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+  /api/training/student-tasks/{studentTaskId}/review:
+    post:
+      tags:
+      - training-controller
+      operationId: review
+      parameters:
+      - name: studentTaskId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewScoreRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/GradingResultView'
+  /api/teaching/cases:
+    get:
+      tags:
+      - teaching-controller
+      operationId: cases
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CaseView'
+    post:
+      tags:
+      - teaching-controller
+      operationId: createCase
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCaseRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+  /api/teaching/cases/{caseId}/publish:
+    post:
+      tags:
+      - teaching-controller
+      operationId: publish_1
+      parameters:
+      - name: caseId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+  /api/auth/login:
+    post:
+      tags:
+      - auth-controller
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+  /api/account-sets:
+    get:
+      tags:
+      - account-set-controller
+      operationId: list
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountSetView'
+    post:
+      tags:
+      - account-set-controller
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccountSetRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+  /api/account-sets/{setId}/vouchers:
+    post:
+      tags:
+      - voucher-controller
+      operationId: post
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoucherRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+  /api/account-sets/{setId}/reopen:
+    post:
+      tags:
+      - period-controller
+      operationId: reopen
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+  /api/account-sets/{setId}/close:
+    post:
+      tags:
+      - period-controller
+      operationId: close
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+  /api/account-sets/{setId}/carry-forward:
+    post:
+      tags:
+      - period-controller
+      operationId: carryForward
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+  /api/account-sets/{setId}/auxiliary-items:
+    post:
+      tags:
+      - auxiliary-controller
+      operationId: create_1
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAuxiliaryItemRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+  /api/account-sets/{id}/opening-balances:
+    post:
+      tags:
+      - account-set-controller
+      operationId: setOpeningBalance
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpeningBalanceRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+  /api/account-sets/{id}/activate:
+    post:
+      tags:
+      - account-set-controller
+      operationId: activate
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+  /api/training/tasks/{taskId}/submissions:
+    get:
+      tags:
+      - training-controller
+      operationId: submissions
+      parameters:
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SubmissionView'
+  /api/training/student-tasks:
+    get:
+      tags:
+      - training-controller
+      operationId: studentTasks
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentTaskView'
+  /api/teaching/tasks/{taskId}/stats:
+    get:
+      tags:
+      - teaching-controller
+      operationId: stats
+      parameters:
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/TaskStatsView'
+  /api/teaching/progress:
+    get:
+      tags:
+      - teaching-controller
+      operationId: progress
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProgressRow'
+  /api/grading/student-tasks/{studentTaskId}/result:
+    get:
+      tags:
+      - grading-controller
+      operationId: result
+      parameters:
+      - name: studentTaskId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/GradingResultView'
+  /api/coa-templates:
+    get:
+      tags:
+      - catalog-controller
+      operationId: coaTemplates
+      parameters:
+      - name: industry
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CoaTemplateView'
+  /api/cash-flow-items:
+    get:
+      tags:
+      - catalog-controller
+      operationId: cashFlowItems
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CashFlowItemView'
+  /api/auth/me:
+    get:
+      tags:
+      - auth-controller
+      operationId: me
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/UserView'
+  /api/account-sets/{setId}/reports/trial-balance:
+    get:
+      tags:
+      - reporting-controller
+      operationId: trialBalance
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/TrialBalanceView'
+  /api/account-sets/{setId}/reports/subsidiary-ledger:
+    get:
+      tags:
+      - reporting-controller
+      operationId: subsidiaryLedger
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: accountCode
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/SubsidiaryLedgerView'
+  /api/account-sets/{setId}/reports/income-statement:
+    get:
+      tags:
+      - reporting-controller
+      operationId: incomeStatement
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IncomeStatementView'
+  /api/account-sets/{setId}/reports/cash-flow-statement:
+    get:
+      tags:
+      - reporting-controller
+      operationId: cashFlowStatement
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CashFlowStatementView'
+  /api/account-sets/{setId}/reports/balance-sheet:
+    get:
+      tags:
+      - reporting-controller
+      operationId: balanceSheet
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/BalanceSheetView'
+  /api/account-sets/{setId}/reports/auxiliary-balances:
+    get:
+      tags:
+      - reporting-controller
+      operationId: auxiliaryBalances
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: accountCode
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AuxiliaryBalanceView'
+  /api/account-sets/{id}/opening-balanced:
+    get:
+      tags:
+      - account-set-controller
+      operationId: openingBalanced
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/BalancedResponse'
+  /api/account-sets/{id}/accounts:
+    get:
+      tags:
+      - account-set-controller
+      operationId: accounts
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountView'
+components:
+  schemas:
+    StandardLineDto:
+      type: object
+      properties:
+        accountCode:
+          type: string
+        accountName:
+          type: string
+        direction:
+          type: string
+          enum:
+          - DEBIT
+          - CREDIT
+        expectedClosing:
+          type: number
+        weight:
+          type: integer
+          format: int32
+    PublishTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        industry:
+          type: string
+        difficulty:
+          type: string
+        period:
+          type: string
+        mode:
+          type: string
+    IdResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+    GradingResultView:
+      type: object
+      properties:
+        score:
+          type: integer
+          format: int32
+        autoScore:
+          type: integer
+          format: int32
+        reviewedScore:
+          type: integer
+          format: int32
+        reviewComment:
+          type: string
+        totalWeight:
+          type: integer
+          format: int32
+        earnedWeight:
+          type: integer
+          format: int32
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineResultView'
+    LineResultView:
+      type: object
+      properties:
+        accountCode:
+          type: string
+        accountName:
+          type: string
+        expectedDirection:
+          type: string
+        expectedClosing:
+          type: number
+        actualClosing:
+          type: number
+        status:
+          type: string
+        earnedPoints:
+          type: integer
+          format: int32
+        weight:
+          type: integer
+          format: int32
+        message:
+          type: string
+    ReviewScoreRequest:
+      type: object
+      properties:
+        reviewedScore:
+          type: integer
+          format: int32
+        comment:
+          type: string
+    CreateCaseRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        industry:
+          type: string
+        difficulty:
+          type: string
+        period:
+          type: string
+        mode:
+          type: string
+        businessDesc:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/StandardLineDto'
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserView'
+    UserView:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        displayName:
+          type: string
+        role:
+          type: string
+        posts:
+          type: array
+          items:
+            type: string
+        tenantId:
+          type: integer
+          format: int64
+    CreateAccountSetRequest:
+      type: object
+      properties:
+        studentId:
+          type: integer
+          format: int64
+        caseId:
+          type: integer
+          format: int64
+        industry:
+          type: string
+        period:
+          type: string
+    VoucherEntryDto:
+      type: object
+      properties:
+        summary:
+          type: string
+        accountCode:
+          type: string
+        debitAmount:
+          type: number
+        creditAmount:
+          type: number
+        auxItemId:
+          type: integer
+          format: int64
+        cashFlowItemId:
+          type: integer
+          format: int64
+    VoucherRequest:
+      type: object
+      properties:
+        voucherWord:
+          type: string
+        voucherNo:
+          type: integer
+          format: int32
+        voucherDate:
+          type: string
+          format: date
+        attachmentCount:
+          type: integer
+          format: int32
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/VoucherEntryDto'
+    CreateAuxiliaryItemRequest:
+      type: object
+      properties:
+        auxType:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+    OpeningBalanceRequest:
+      type: object
+      properties:
+        accountCode:
+          type: string
+        direction:
+          type: string
+          enum:
+          - DEBIT
+          - CREDIT
+        amount:
+          type: number
+    TrainingTaskView:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        industry:
+          type: string
+        difficulty:
+          type: string
+        period:
+          type: string
+        mode:
+          type: string
+        source:
+          type: string
+        status:
+          type: string
+    SubmissionView:
+      type: object
+      properties:
+        studentTaskId:
+          type: integer
+          format: int64
+        studentId:
+          type: integer
+          format: int64
+        status:
+          type: string
+        score:
+          type: integer
+          format: int32
+        accountSetId:
+          type: integer
+          format: int64
+    StudentTaskView:
+      type: object
+      properties:
+        taskId:
+          type: integer
+          format: int64
+        studentTaskId:
+          type: integer
+          format: int64
+        title:
+          type: string
+        industry:
+          type: string
+        mode:
+          type: string
+        period:
+          type: string
+        status:
+          type: string
+        accountSetId:
+          type: integer
+          format: int64
+        score:
+          type: integer
+          format: int32
+    Bucket:
+      type: object
+      properties:
+        label:
+          type: string
+        count:
+          type: integer
+          format: int32
+    TaskStatsView:
+      type: object
+      properties:
+        taskId:
+          type: integer
+          format: int64
+        title:
+          type: string
+        total:
+          type: integer
+          format: int32
+        notStarted:
+          type: integer
+          format: int32
+        inProgress:
+          type: integer
+          format: int32
+        submitted:
+          type: integer
+          format: int32
+        graded:
+          type: integer
+          format: int32
+        avgScore:
+          type: integer
+          format: int32
+        maxScore:
+          type: integer
+          format: int32
+        minScore:
+          type: integer
+          format: int32
+        distribution:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bucket'
+    ProgressRow:
+      type: object
+      properties:
+        taskId:
+          type: integer
+          format: int64
+        title:
+          type: string
+        industry:
+          type: string
+        mode:
+          type: string
+        total:
+          type: integer
+          format: int32
+        graded:
+          type: integer
+          format: int32
+        avgScore:
+          type: integer
+          format: int32
+    CaseView:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        industry:
+          type: string
+        difficulty:
+          type: string
+        period:
+          type: string
+        mode:
+          type: string
+        businessDesc:
+          type: string
+        lineCount:
+          type: integer
+          format: int32
+    CoaTemplateView:
+      type: object
+      properties:
+        industry:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        element:
+          type: string
+        direction:
+          type: string
+        auxType:
+          type: string
+    CashFlowItemView:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        activity:
+          type: string
+    AccountSetView:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        studentId:
+          type: integer
+          format: int64
+        caseId:
+          type: integer
+          format: int64
+        industry:
+          type: string
+        period:
+          type: string
+        status:
+          type: string
+    TrialBalanceRow:
+      type: object
+      properties:
+        accountCode:
+          type: string
+        accountName:
+          type: string
+        direction:
+          type: string
+        opening:
+          type: number
+        debitIncurred:
+          type: number
+        creditIncurred:
+          type: number
+        closing:
+          type: number
+    TrialBalanceView:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrialBalanceRow'
+        totalDebitClosing:
+          type: number
+        totalCreditClosing:
+          type: number
+        balanced:
+          type: boolean
+    LedgerRow:
+      type: object
+      properties:
+        voucherDate:
+          type: string
+          format: date
+        voucherNo:
+          type: integer
+          format: int32
+        summary:
+          type: string
+        debit:
+          type: number
+        credit:
+          type: number
+        balance:
+          type: number
+    SubsidiaryLedgerView:
+      type: object
+      properties:
+        accountCode:
+          type: string
+        accountName:
+          type: string
+        opening:
+          type: number
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerRow'
+    IncomeStatementView:
+      type: object
+      properties:
+        revenue:
+          type: number
+        expense:
+          type: number
+        netProfit:
+          type: number
+    CashFlowLine:
+      type: object
+      properties:
+        itemCode:
+          type: string
+        itemName:
+          type: string
+        inflow:
+          type: number
+        outflow:
+          type: number
+    CashFlowSection:
+      type: object
+      properties:
+        activity:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashFlowLine'
+        netAmount:
+          type: number
+    CashFlowStatementView:
+      type: object
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashFlowSection'
+        netIncrease:
+          type: number
+        cashNetChangeByBalance:
+          type: number
+        reconciled:
+          type: boolean
+    BalanceSheetView:
+      type: object
+      properties:
+        totalAssets:
+          type: number
+        totalLiabilities:
+          type: number
+        totalEquity:
+          type: number
+        equationHolds:
+          type: boolean
+    AuxiliaryBalanceRow:
+      type: object
+      properties:
+        auxType:
+          type: string
+        auxCode:
+          type: string
+        auxName:
+          type: string
+        opening:
+          type: number
+        debitIncurred:
+          type: number
+        creditIncurred:
+          type: number
+        closing:
+          type: number
+    AuxiliaryBalanceView:
+      type: object
+      properties:
+        accountCode:
+          type: string
+        accountName:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuxiliaryBalanceRow'
+    BalancedResponse:
+      type: object
+      properties:
+        balanced:
+          type: boolean
+    AccountView:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        element:
+          type: string
+        direction:
+          type: string
+        auxType:
+          type: string

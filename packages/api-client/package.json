@@ -6,6 +6,9 @@
   "main": "src/index.ts",
   "types": "src/index.ts",
   "scripts": {
-    "generate": "echo 'TODO: openapi-typescript ../../docs/openapi.yaml -o src/schema.ts'"
+    "generate": "openapi-typescript ../../docs/openapi.yaml -o src/schema.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0"
   }
 }

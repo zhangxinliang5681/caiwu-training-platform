@@ -147,3 +147,18 @@
 | 错误定位 | finding | 定位到第几张凭证/哪一项错误。 |
 | 待批改 | gradingQueue | 待教师复核的提交。 |
 | 复核改分 | reviewScore | 教师人工调整。 |
+
+### 6.1 S2 实现口径补充（结果比对法，见 decisions-log ADR-004）
+
+> S2 落地采用**期末科目余额结果比对**（非凭证逐笔比对）：标准答案按科目期末余额+权重维护，比对学生账套科目余额表。下列为代码中实际使用的标准词。
+
+| 中文 | 英文标准词 | 说明 / 约束 |
+|---|---|---|
+| 标准答案行 | standardLine | 一科目期望期末余额：`accountCode` + 应在方向 `direction` + `expectedClosing` + 考点 `weight`。 |
+| 判分结果 | gradingResult | 一次作答的总分 + 逐科目明细；`studentTaskId` 唯一（重判覆盖）。 |
+| 自动分 | autoScore | 引擎结果比对分 = Σ得分权重 ÷ Σ总权重 × 100（BigDecimal HALF_UP）。 |
+| 复核分 | reviewedScore | 教师人工分（可空）。 |
+| 生效分 | score (effective) | `reviewedScore ?? autoScore`，回写 `student_task.score`，保留 autoScore 可追溯。 |
+| 判分结论 | lineStatus | `CORRECT` 正确 / `WRONG_AMOUNT` 金额错 / `WRONG_DIRECTION` 方向反(余额做反方向) / `MISSING` 未填(漏做/零余额)。 |
+| 错题本 | mistakeBook | 汇总各已评分作答中非 `CORRECT` 的科目行。 |
+| 作答状态 | studentTaskStatus | `NOT_STARTED` / `IN_PROGRESS` / `SUBMITTED` / `GRADED`。 |
