@@ -6,3 +6,11 @@ spring:
 # datasource / flyway / redis 待 S0 联调时填（dev/prod profile）
 server:
   port: 8080
+
+# S0 认证授权（JWT）。生产务必用环境变量覆盖密钥，勿用此 dev 默认值。
+finlab:
+  jwt:
+    secret: ${FINLAB_JWT_SECRET:dev-only-finlab-hs256-secret-change-in-prod-0123456789abcdef}
+    ttl-minutes: ${FINLAB_JWT_TTL:480}
+  # 演示用种子账号统一口令（首启幂等创建 admin/teacher/student）。生产应禁用种子或改口令。
+  demo-password: ${FINLAB_DEMO_PASSWORD:finlab123}

@@ -1,0 +1,12 @@
+# 开发环境：连接本机 MySQL。密码等可用环境变量覆盖（勿在生产提交明文）。
+# 端口用 8888：本机 Windows 保留了 7998-8497/8591-8790 等端口段（Docker/WinNAT），8080/8090 不可用。
+server:
+  port: 8888
+spring:
+  datasource:
+    url: "jdbc:mysql://localhost:3306/finlab?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true&characterEncoding=utf8"
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:abc123456@}
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
