@@ -11,6 +11,11 @@ dist/
 .vite/
 *.local
 
+# Playwright（保留 e2e/screenshots 作 PR 对比附件，忽略瞬时产物）
+apps/web/e2e/.output/
+apps/web/test-results/
+apps/web/playwright-report/
+
 # 环境与密钥
 .env
 .env.*
