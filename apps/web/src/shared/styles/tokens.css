@@ -1,1 +1,18 @@
-// 跨域基础设施样式令牌占位（混合风格：brand 蓝绿 + fin 仿真蓝）
+/* 设计令牌（混合风格：外层教学壳 brand 蓝绿 + 操作区 fin 仿真蓝）。见 docs/design 界面设计文档。 */
+:root {
+  /* 教学壳 */
+  --brand: #1f5fc4;
+  --brand-2: #0e9f6e;
+  /* 仿真财务软件 */
+  --fin: #0a4a8f;
+  --fin-bg: #eaf2fb;
+  --fin-line: #bcd3ee;
+  /* 状态 */
+  --ok: #0a7a4a;
+  --bad: #dc2626;
+  --warn: #d97706;
+  /* 中性 */
+  --ink: #1a2233;
+  --line: #e3e8f0;
+  --bg: #f5f7fb;
+}

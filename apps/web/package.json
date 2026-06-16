@@ -5,23 +5,27 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc -b && vite build",
+    "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
-    "vue": "^3.4.0",
-    "vue-router": "^4.3.0",
+    "@finlab/api-client": "workspace:*",
+    "element-plus": "^2.7.0",
+    "openapi-fetch": "^0.13.0",
     "pinia": "^2.1.0",
-    "@finlab/api-client": "workspace:*"
+    "vue": "^3.4.0",
+    "vue-router": "^4.3.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.60.0",
     "@vitejs/plugin-vue": "^5.0.0",
+    "msw": "^2.2.0",
     "typescript": "^5.4.0",
     "vite": "^5.2.0",
-    "vue-tsc": "^2.0.0",
     "vitest": "^1.5.0",
-    "msw": "^2.2.0"
+    "vue-tsc": "^2.2.10"
   }
 }

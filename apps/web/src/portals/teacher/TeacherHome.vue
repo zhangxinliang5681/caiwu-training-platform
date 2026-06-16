@@ -1,7 +1,22 @@
 <script setup lang="ts">
-// 教师端：任务发布 / 题库 / 进度看板 / 复核改分 / 统计。S4 实现。
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { trainingApi } from '@/modules/training'
+
+const router = useRouter()
+const count = ref(0)
+onMounted(async () => { try { count.value = (await trainingApi.listTasks()).length } catch { /* ignore */ } })
 </script>
 
 <template>
-  <main class="teacher-home"><h1>教师端</h1><p>发布/批改/统计（占位）。</p></main>
+  <el-card>
+    <template #header><b>教师工作台</b></template>
+    <el-statistic title="已发布实训任务" :value="count" />
+    <el-divider />
+    <el-space wrap>
+      <el-button type="primary" @click="router.push('/teacher/tasks')">发布/管理任务</el-button>
+      <el-button @click="router.push('/teacher/grading')">批改复核</el-button>
+      <el-button @click="router.push('/teacher/stats')">成绩统计</el-button>
+    </el-space>
+  </el-card>
 </template>

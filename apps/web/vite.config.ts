@@ -9,5 +9,8 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    proxy: { '/api': 'http://localhost:8888' }, // 开发期代理到后端（8888：避开 Windows 保留端口段）
+  },
 })
