@@ -1,0 +1,50 @@
+# ai-coding-ok: v3.1.0
+# 财务综合实训平台 — 项目元信息
+# 此文件为机器可读的项目元信息，供 CI/CD、Agent 和工具使用
+
+project:
+  name: "finlab-training-platform"
+  description: "职业院校财会专业多人在线综合实训系统（用友/金蝶业务内核 + 网中网教学组织与自动判分）"
+  version: "0.0.1"
+  stage: "development"  # development / staging / production
+  created: "2026-06-15"
+  user_scale: "整班并发教学（职校财会专业）"
+  design_principle: "垂直切片 + PDCA；核算引擎为内核，外围域单向依赖；红线优先（金额 BigDecimal/借贷平衡/账套隔离/幂等）"
+
+tech_stack:
+  language: "Java / TypeScript"
+  language_version: "Java 17"
+  backend_framework: "Spring Boot 3.2.5（Maven 多模块）"
+  frontend: "Vue 3 + Vite + Element Plus + Pinia + vue-router"
+  orm: "MyBatis-Plus 3.5.7"
+  database: "MySQL 8（规划 Redis）"
+  database_driver: "mysql-connector-j"
+  test_framework: "JUnit 5 + Testcontainers + ArchUnit / Vitest + Playwright"
+  config: "application-{dev,prod}.yml；环境变量；Flyway 迁移"
+  package_manager: "Maven（后端）/ pnpm（前端 monorepo）"
+
+code_quality:
+  formatter: "(未引入统一 formatter)"
+  linter: "vue-tsc（前端类型检查）"
+  type_checker: "vue-tsc / TypeScript"
+  test_framework: "JUnit 5 / Vitest / Playwright"
+  min_coverage: 0  # 暂以关键白盒模块测试通过为门，不强制覆盖率阈值
+
+commands:
+  install: "pnpm install --registry=https://registry.npmmirror.com"
+  dev: "java -jar apps/api/finlab-bootstrap/target/finlab.jar  &&  pnpm --filter @finlab/web dev"
+  test: "mvn -f apps/api/pom.xml test  &&  pnpm --filter @finlab/web typecheck"
+  test_coverage: "mvn -pl finlab-bootstrap -am verify -Dspring-boot.repackage.skip=true"
+  lint: "pnpm --filter @finlab/web typecheck"
+  format: "(n/a)"
+
+structure:
+  source_dir: "apps/api（后端）, apps/web/src（前端）, packages（共享）"
+  test_dir: "apps/api/**/src/test, apps/web/e2e, *.spec.ts"
+  docs_dir: "docs"
+  scripts_dir: "scripts"
+
+conventions:
+  commit_format: "conventional-commits"
+  branch_strategy: "github-flow（main 禁 force push / 禁直接 gh pr merge）"
+  code_review: "recommended"
