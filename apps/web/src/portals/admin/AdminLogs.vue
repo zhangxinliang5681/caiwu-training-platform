@@ -1,74 +1,109 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { auditApi, type AuditLogView } from '@/modules/iam'
 
-// 操作日志（审计留痕）。当前为读侧设计稿：示例数据展示版式与字段，
-// 集中审计后端接入后替换为真实留痕（业务表已记 created/updated by/at）。
-interface LogRow { time: string; user: string; role: string; action: string; target: string; result: 'OK' | 'DENY'; ip: string }
+// 操作日志（审计留痕）。读真实 audit_log：拦截器在每次写操作（POST/PUT/DELETE /api/**）后落库。
+// 角色/结果/关键词走服务端过滤；日期区间前端过滤。
 
-const DEMO_LOGS: LogRow[] = [
-  { time: '2026-03-01 09:12:04', user: '张老师', role: '教师', action: '发布实训任务', target: '工业企业会计综合实训(3月)', result: 'OK', ip: '10.0.0.12' },
-  { time: '2026-03-01 09:18:33', user: '张老师', role: '教师', action: '维护标准答案', target: '任务 #1（6 个考点）', result: 'OK', ip: '10.0.0.12' },
-  { time: '2026-03-01 10:05:21', user: '2023310101', role: '学生', action: '记账过账', target: '凭证 记-0003', result: 'OK', ip: '10.0.2.31' },
-  { time: '2026-03-01 10:06:09', user: '2023310101', role: '学生', action: '提交判分', target: '任务 #1（得分 100）', result: 'OK', ip: '10.0.2.31' },
-  { time: '2026-03-01 11:20:47', user: '张老师', role: '教师', action: '复核改分 → 85', target: '学生作答 #5', result: 'OK', ip: '10.0.0.12' },
-  { time: '2026-03-01 14:30:15', user: 'admin', role: '管理员', action: '分配岗位（出纳+记账）', target: '用户 cashier01', result: 'DENY', ip: '10.0.0.2' },
-  { time: '2026-03-01 14:31:02', user: 'admin', role: '管理员', action: '分配岗位（制单+记账）', target: '用户 cashier01', result: 'OK', ip: '10.0.0.2' },
-]
+const ROLE_LABEL: Record<string, string> = { STUDENT: '学生', TEACHER: '教师', ADMIN: '管理员' }
+const RESULT_META: Record<string, { label: string; type: 'success' | 'danger' | 'warning' }> = {
+  OK: { label: '成功', type: 'success' },
+  DENY: { label: '拒绝', type: 'danger' },
+  FAIL: { label: '失败', type: 'warning' },
+}
 
 const kw = ref('')
 const roleFilter = ref('')
 const resultFilter = ref('')
 const dateRange = ref<[string, string] | null>(null)
+const loading = ref(false)
+const logs = ref<AuditLogView[]>([])
 
-const rows = computed(() => DEMO_LOGS.filter(r =>
-  (!kw.value || (r.user + r.action + r.target).includes(kw.value))
-  && (!roleFilter.value || r.role === roleFilter.value)
-  && (!resultFilter.value || r.result === resultFilter.value)))
+async function load() {
+  loading.value = true
+  try {
+    logs.value = await auditApi.listAuditLogs({
+      role: roleFilter.value || undefined,
+      result: resultFilter.value || undefined,
+      kw: kw.value || undefined,
+    })
+  } catch (e: any) {
+    ElMessage.error('加载操作日志失败：' + (e?.message ?? e))
+  } finally {
+    loading.value = false
+  }
+}
 
-function reset() { kw.value = ''; roleFilter.value = ''; resultFilter.value = ''; dateRange.value = null }
+// 角色/结果/关键词改变 → 重新向服务端查询（关键词做轻量防抖）
+let kwTimer: ReturnType<typeof setTimeout> | undefined
+watch([roleFilter, resultFilter], load)
+watch(kw, () => { clearTimeout(kwTimer); kwTimer = setTimeout(load, 300) })
+
+// 日期区间在前端按 createdAt 过滤
+const rows = computed(() => {
+  if (!dateRange.value) return logs.value
+  const [start, end] = dateRange.value
+  return logs.value.filter(r => {
+    const d = (r.createdAt ?? '').slice(0, 10)
+    return d >= start.slice(0, 10) && d <= end.slice(0, 10)
+  })
+})
+
+function fmtTime(s?: string) { return s ? s.replace('T', ' ').slice(0, 19) : '' }
+function roleLabel(r?: string) { return r ? (ROLE_LABEL[r] ?? r) : '—' }
+function resultMeta(r?: string) { return RESULT_META[r ?? ''] ?? { label: r ?? '—', type: 'info' as const } }
+
+function reset() {
+  kw.value = ''; roleFilter.value = ''; resultFilter.value = ''; dateRange.value = null
+  load()
+}
+
+onMounted(load)
 </script>
 
 <template>
   <el-card>
     <template #header>
       <b>操作日志</b>
-      <span style="color:#909399;font-size:12px;margin-left:10px">审计留痕 · 谁在何时对什么做了什么</span>
+      <span style="color:#909399;font-size:12px;margin-left:10px">真实审计留痕 · 谁在何时对什么做了什么</span>
     </template>
 
     <el-alert type="info" :closable="false" show-icon style="margin-bottom:14px"
-      title="读侧设计稿（示例数据）"
-      description="下表为版式与字段示例。业务表已记录 created/updated by·at 留痕字段；集中操作审计日志将在后端审计模块接入后替换为真实数据。" />
+      title="真实审计留痕"
+      description="系统对每次写操作（建账/记账/发布任务/维护标准答案/复核改分/分配岗位等）自动留痕：操作人、动作、对象、结果（成功/拒绝/失败）与来源 IP。仅管理员可查。" />
 
     <div class="filters">
       <el-input v-model="kw" placeholder="搜索 操作人/操作/对象" clearable style="width:240px" />
       <el-select v-model="roleFilter" placeholder="角色" clearable style="width:120px">
-        <el-option label="学生" value="学生" /><el-option label="教师" value="教师" /><el-option label="管理员" value="管理员" />
+        <el-option label="学生" value="STUDENT" /><el-option label="教师" value="TEACHER" /><el-option label="管理员" value="ADMIN" />
       </el-select>
       <el-select v-model="resultFilter" placeholder="结果" clearable style="width:120px">
-        <el-option label="成功" value="OK" /><el-option label="拒绝" value="DENY" />
+        <el-option label="成功" value="OK" /><el-option label="拒绝" value="DENY" /><el-option label="失败" value="FAIL" />
       </el-select>
-      <el-date-picker v-model="dateRange" type="daterange" start-placeholder="起" end-placeholder="止" style="width:230px" />
+      <el-date-picker v-model="dateRange" type="daterange" value-format="YYYY-MM-DD"
+        start-placeholder="起" end-placeholder="止" style="width:230px" />
       <el-button @click="reset">重置</el-button>
+      <el-button type="primary" :loading="loading" @click="load">刷新</el-button>
     </div>
 
-    <el-table :data="rows" stripe>
-      <el-table-column prop="time" label="时间" width="170" />
-      <el-table-column prop="user" label="操作人" width="130" />
+    <el-table :data="rows" stripe v-loading="loading">
+      <el-table-column label="时间" width="170"><template #default="{ row }">{{ fmtTime(row.createdAt) }}</template></el-table-column>
+      <el-table-column prop="username" label="操作人" width="130" />
       <el-table-column label="角色" width="90">
-        <template #default="{ row }"><el-tag size="small" effect="plain">{{ row.role }}</el-tag></template>
+        <template #default="{ row }"><el-tag size="small" effect="plain">{{ roleLabel(row.role) }}</el-tag></template>
       </el-table-column>
-      <el-table-column prop="action" label="操作" min-width="180" />
-      <el-table-column prop="target" label="对象" min-width="200" />
-      <el-table-column label="结果" width="150">
+      <el-table-column prop="action" label="操作" min-width="160" />
+      <el-table-column prop="target" label="对象" min-width="220" show-overflow-tooltip />
+      <el-table-column label="结果" width="100">
         <template #default="{ row }">
-          <el-tag size="small" :type="row.result === 'OK' ? 'success' : 'danger'">
-            {{ row.result === 'OK' ? '成功' : '拒绝·不相容职务分离' }}
-          </el-tag>
+          <el-tag size="small" :type="resultMeta(row.result).type">{{ resultMeta(row.result).label }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="ip" label="IP" width="120" />
+      <el-table-column prop="ip" label="IP" width="130" />
+      <template #empty>暂无操作日志</template>
     </el-table>
-    <p class="foot">共 {{ rows.length }} 条示例 · 真实留痕将支持按操作人 / 时间 / 类型 / 结果 检索与导出</p>
+    <p class="foot">共 {{ rows.length }} 条 · 按操作人 / 角色 / 结果 / 日期检索（最近 200 条）</p>
   </el-card>
 </template>
 

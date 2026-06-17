@@ -16,6 +16,7 @@ interface Msg { role: 'user' | 'assistant'; content: string; grounding?: string[
 const messages = ref<Msg[]>([])
 const input = ref('')
 const sending = ref(false)
+const streaming = ref(false)   // 首个 delta 到达后置真：隐藏"思考中"、显示逐字气泡
 const conversationId = ref<number | null>(null)
 const listRef = ref<HTMLElement | null>(null)
 
@@ -42,20 +43,39 @@ async function send() {
   messages.value.push({ role: 'user', content: q })
   input.value = ''
   sending.value = true
+  streaming.value = false
   await scrollBottom()
+
+  let pushed = false
+  const ensureBubble = (): Msg => {
+    if (!pushed) { messages.value.push({ role: 'assistant', content: '' }); pushed = true; streaming.value = true }
+    return messages.value[messages.value.length - 1]
+  }
+  const key = (crypto.randomUUID?.() ?? String(Date.now() + Math.random()))
   try {
-    const key = (crypto.randomUUID?.() ?? String(Date.now() + Math.random()))
-    const r = await assistantApi.ask(
-      { conversationId: conversationId.value, studentTaskId: props.studentTaskId ?? null, question: q }, key)
-    conversationId.value = r.conversationId
-    messages.value.push({
-      role: 'assistant', content: r.content, grounding: r.groundingRefs, denied: !r.allowed,
-    })
+    await assistantApi.askStream(
+      { conversationId: conversationId.value, studentTaskId: props.studentTaskId ?? null, question: q }, key, {
+        onDelta: (d) => { ensureBubble().content += d; scrollBottom() },
+        onDone: (v) => {
+          conversationId.value = v.conversationId
+          const last = ensureBubble()
+          if (!last.content) last.content = v.content
+          last.grounding = v.groundingRefs
+          last.denied = !v.allowed
+        },
+        onError: (err) => {
+          const last = ensureBubble()
+          last.failed = true
+          if (!last.content) last.content = '助教暂时不可用，请稍后再试。'
+          ElMessage.error(err.message || err.code || '助教暂时不可用')
+        },
+      })
   } catch (e) {
-    messages.value.push({ role: 'assistant', content: '助教暂时不可用，请稍后再试。', failed: true })
+    if (!pushed) messages.value.push({ role: 'assistant', content: '助教暂时不可用，请稍后再试。', failed: true })
     ElMessage.error(String(e instanceof Error ? e.message : e))
   } finally {
     sending.value = false
+    streaming.value = false
     await scrollBottom()
   }
 }
@@ -79,7 +99,7 @@ async function send() {
           </div>
         </div>
       </div>
-      <div v-if="sending" class="row assistant"><div class="bubble typing">助教思考中…</div></div>
+      <div v-if="sending && !streaming" class="row assistant"><div class="bubble typing">助教思考中…</div></div>
     </div>
 
     <div class="composer">

@@ -27,8 +27,40 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["getStandard"];
         put: operations["setStandard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/courses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update"];
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/assistant/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getConfig"];
+        put: operations["updateConfig"];
         post?: never;
         delete?: never;
         options?: never;
@@ -164,7 +196,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/account-sets": {
+    "/api/assistant/teacher/standard-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/courses": {
         parameters: {
             query?: never;
             header?: never;
@@ -174,6 +238,22 @@ export interface paths {
         get: operations["list_1"];
         put?: never;
         post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_3"];
+        put?: never;
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -244,6 +324,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account-sets/{setId}/cost-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account-sets/{setId}/cost-tasks/{taskId}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submit_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account-sets/{setId}/cost-tasks/{taskId}/carry-forward": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["carryForward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account-sets/{setId}/close": {
         parameters: {
             query?: never;
@@ -285,7 +413,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["carryForward"];
+        post: operations["carryForward_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -301,7 +429,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -468,6 +596,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant/teacher/tasks/{taskId}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/teacher/student-tasks/{studentTaskId}/comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["comment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/assistant/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/assistant/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["conversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/assistant/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["messages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account-sets/{setId}/reports/trial-balance": {
         parameters: {
             query?: never;
@@ -564,6 +788,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account-sets/{setId}/cost-tasks/{taskId}/standard-answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["standardAnswer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account-sets/{setId}/cashier/journal": {
         parameters: {
             query?: never;
@@ -644,6 +884,27 @@ export interface components {
             /** Format: int32 */
             weight?: number;
         };
+        CourseRequest: {
+            code?: string;
+            name?: string;
+            term?: string;
+            teacherName?: string;
+            studentClass?: string;
+            description?: string;
+            status?: string;
+        };
+        AssistantConfigUpdateRequest: {
+            enabled?: boolean;
+            /** Format: int32 */
+            dailyMessageQuota?: number;
+        };
+        AssistantConfigView: {
+            /** Format: int64 */
+            tenantId?: number;
+            enabled?: boolean;
+            /** Format: int32 */
+            dailyMessageQuota?: number;
+        };
         PublishTaskRequest: {
             title?: string;
             industry?: string;
@@ -721,6 +982,45 @@ export interface components {
             /** Format: int64 */
             tenantId?: number;
         };
+        DraftRequest: {
+            businessDescription?: string;
+            industry?: string;
+        };
+        StandardAnswerDraft: {
+            lines?: components["schemas"]["StandardLineDraft"][];
+            note?: string;
+        };
+        StandardLineDraft: {
+            accountCode?: string;
+            accountName?: string;
+            direction?: string;
+            expectedClosing?: number;
+            /** Format: int32 */
+            weight?: number;
+            reason?: string;
+        };
+        AskMessageRequest: {
+            /** Format: int64 */
+            conversationId?: number;
+            /** Format: int64 */
+            studentTaskId?: number;
+            question?: string;
+        };
+        AssistantReplyView: {
+            /** Format: int64 */
+            conversationId?: number;
+            /** Format: int64 */
+            messageId?: number;
+            allowed?: boolean;
+            denyReason?: string;
+            content?: string;
+            groundingRefs?: string[];
+            /** Format: int32 */
+            promptTokens?: number;
+            /** Format: int32 */
+            completionTokens?: number;
+            status?: string;
+        };
         CreateAccountSetRequest: {
             /** Format: int64 */
             studentId?: number;
@@ -778,6 +1078,48 @@ export interface components {
             direction?: string;
             amount?: number;
             counterparty?: string;
+        };
+        CostProductDto: {
+            name?: string;
+            completedQuantity?: number;
+            wipQuantity?: number;
+            materialCompletionRate?: number;
+            processingCompletionRate?: number;
+            directMaterial?: number;
+            directLabor?: number;
+            laborHours?: number;
+        };
+        CostTaskDto: {
+            period?: string;
+            title?: string;
+            method?: string;
+            mode?: string;
+            totalOverhead?: number;
+            products?: components["schemas"]["CostProductDto"][];
+        };
+        LineView: {
+            key?: string;
+            expected?: number;
+            answer?: number;
+            /** Format: int32 */
+            weight?: number;
+            /** Format: int32 */
+            earned?: number;
+            status?: string;
+        };
+        SubmitResultView: {
+            score?: number;
+            /** Format: int32 */
+            earnedWeight?: number;
+            /** Format: int32 */
+            totalWeight?: number;
+            lines?: components["schemas"]["LineView"][];
+        };
+        CarryForwardView: {
+            /** Format: int64 */
+            voucherId?: number;
+            amount?: number;
+            alreadyCarried?: boolean;
         };
         ReceiptPaymentDto: {
             kind?: string;
@@ -908,9 +1250,86 @@ export interface components {
             auxType?: string;
         };
         CashFlowItemView: {
+            /** Format: int64 */
+            id?: number;
             code?: string;
             name?: string;
             activity?: string;
+        };
+        TextReply: {
+            text?: string;
+        };
+        CourseView: {
+            /** Format: int64 */
+            id?: number;
+            code?: string;
+            name?: string;
+            term?: string;
+            teacherName?: string;
+            studentClass?: string;
+            description?: string;
+            status?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        AuditLogView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            username?: string;
+            role?: string;
+            action?: string;
+            target?: string;
+            result?: string;
+            ip?: string;
+        };
+        AssistantUsageView: {
+            /** Format: int64 */
+            messageCount?: number;
+            /** Format: int64 */
+            promptTokens?: number;
+            /** Format: int64 */
+            completionTokens?: number;
+            /** Format: int64 */
+            failedCount?: number;
+            /** Format: int64 */
+            deniedCount?: number;
+        };
+        ConversationSummaryView: {
+            /** Format: int64 */
+            conversationId?: number;
+            /** Format: int64 */
+            userId?: number;
+            role?: string;
+            title?: string;
+            /** Format: int64 */
+            studentTaskId?: number;
+            modeAtAsk?: string;
+            /** Format: int32 */
+            messageCount?: number;
+            /** Format: int64 */
+            promptTokens?: number;
+            /** Format: int64 */
+            completionTokens?: number;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        AssistantMessageView: {
+            /** Format: int64 */
+            id?: number;
+            sender?: string;
+            content?: string;
+            model?: string;
+            /** Format: int32 */
+            promptTokens?: number;
+            /** Format: int32 */
+            completionTokens?: number;
+            groundingRefs?: string;
+            status?: string;
+            errorCode?: string;
+            /** Format: date-time */
+            createdAt?: string;
         };
         AccountSetView: {
             /** Format: int64 */
@@ -996,6 +1415,21 @@ export interface components {
             accountName?: string;
             rows?: components["schemas"]["AuxiliaryBalanceRow"][];
         };
+        CostResultView: {
+            overheadRate?: number;
+            products?: components["schemas"]["ProductView"][];
+            carryForwardAmount?: number;
+            expectedAnswers?: {
+                [key: string]: number;
+            };
+        };
+        ProductView: {
+            name?: string;
+            allocatedOverhead?: number;
+            finishedTotal?: number;
+            wipTotal?: number;
+            unitCost?: number;
+        };
         CashierJournalView: {
             kind?: string;
             opening?: number;
@@ -1058,6 +1492,28 @@ export interface operations {
             };
         };
     };
+    getStandard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StandardLineDto"][];
+                };
+            };
+        };
+    };
     setStandard: {
         parameters: {
             query?: never;
@@ -1079,6 +1535,94 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssistantConfigView"];
+                };
+            };
+        };
+    };
+    updateConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantConfigUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssistantConfigView"];
+                };
             };
         };
     };
@@ -1330,7 +1874,101 @@ export interface operations {
             };
         };
     };
+    draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StandardAnswerDraft"];
+                };
+            };
+        };
+    };
+    ask: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssistantReplyView"];
+                };
+            };
+        };
+    };
     list_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CourseView"][];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IdResponse"];
+                };
+            };
+        };
+    };
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1350,7 +1988,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1472,6 +2110,88 @@ export interface operations {
             };
         };
     };
+    create_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostTaskDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IdResponse"];
+                };
+            };
+        };
+    };
+    submit_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                setId: number;
+                taskId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubmitResultView"];
+                };
+            };
+        };
+    };
+    carryForward: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                setId: number;
+                taskId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CarryForwardView"];
+                };
+            };
+        };
+    };
     close: {
         parameters: {
             query: {
@@ -1522,7 +2242,7 @@ export interface operations {
             };
         };
     };
-    carryForward: {
+    carryForward_1: {
         parameters: {
             query: {
                 period: string;
@@ -1546,7 +2266,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1784,6 +2504,140 @@ export interface operations {
             };
         };
     };
+    analysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TextReply"];
+                };
+            };
+        };
+    };
+    comment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                studentTaskId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TextReply"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: {
+                role?: string;
+                result?: string;
+                kw?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditLogView"][];
+                };
+            };
+        };
+    };
+    usage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssistantUsageView"];
+                };
+            };
+        };
+    };
+    conversations: {
+        parameters: {
+            query?: {
+                userId?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConversationSummaryView"][];
+                };
+            };
+        };
+    };
+    messages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssistantMessageView"][];
+                };
+            };
+        };
+    };
     trialBalance: {
         parameters: {
             query: {
@@ -1926,6 +2780,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AuxiliaryBalanceView"];
+                };
+            };
+        };
+    };
+    standardAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setId: number;
+                taskId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostResultView"];
                 };
             };
         };

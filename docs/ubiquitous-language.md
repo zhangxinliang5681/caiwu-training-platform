@@ -106,6 +106,19 @@
 | 银行存款余额调节表 | bankReconciliationStatement | 两侧据未达账项调节至相等；差额≠0 禁通过。 |
 | 调节后余额 | adjustedBalance | 调节表两侧调平后的可动用银行存款。 |
 
+### 3.5 成本核算（cost accounting，S6a 品种法）
+| 中文 | 英文标准词 | 说明 / 约束 |
+|---|---|---|
+| 成本项目 | costItem | DIRECT_MATERIAL 直接材料 / DIRECT_LABOR 直接人工 / MANUFACTURING_OVERHEAD 制造费用。 |
+| 制造费用分配率 | overheadAllocationRate | = 制造费用总额 ÷ Σ分配标准；S6a 分配标准 `allocationBasis` = 生产工时 laborHours。 |
+| 分配标准 | allocationBasis | 制造费用分摊依据；S6a 固定生产工时，S6b 加机器工时/产量/直接人工/直接材料。 |
+| 约当产量 | equivalentUnits | = 完工产量 + 在产品数量 × 完工程度 `completionRate`；材料用材料完工度、人工/制造费用用加工完工度。 |
+| 在产品 | workInProgress | 月末未完工；完工程度=0 或在产品=0 时退化为"不计在产品"。 |
+| 完工产品 | finishedGoods | 本月完工，成本结转库存商品。 |
+| 产品成本计算单 | productCostSheet | 成本项目×产品的完工/在产品成本 + 完工总成本 + 单位成本 `unitCost`。 |
+| 成本结转 | costCarryForward | 完工产品成本结转：借 库存商品(1405) 贷 生产成本(5001)，走凭证引擎；幂等、已结转走红冲。 |
+| 成本计算方法 | costAccountingMethod | VARIETY 品种法（S6a）/ BATCH 分批法 / STEP 分步法。 |
+
 ---
 
 ## 4. 纳税申报（tax）
@@ -113,16 +126,36 @@
 | 中文 | 英文标准词 | 说明 / 约束 |
 |---|---|---|
 | 增值税 | vat | 销项税额 `outputVat` / 进项税额 `inputVat`。 |
-| 企业所得税 | corporateIncomeTax (CIT) | — |
-| 个人所得税 | individualIncomeTax (IIT) | — |
+| 企业所得税 | corporateIncomeTax (CIT) | 应纳税所得额×税率（S7c）。 |
+| 个人所得税 | individualIncomeTax (IIT) | 工资薪金按月：应纳税额=应纳税所得额×税率−速算扣除数（S7d）。 |
+| 减除费用(起征点) | threshold | 工资薪金 5000 元/月（S7d）。 |
+| 专项扣除 | specialDeduction | 三险一金（S7d）。 |
+| 专项附加扣除 | specialAdditionalDeduction | 子女教育/住房贷款利息等（S7d）。 |
+| 速算扣除数 | quickDeduction | 七级超额累进税率表配套（S7d，见 IitTaxBracket）。 |
+| 利润总额 | profitTotal | CIT 计税起点（S7c 手工录入，可为负=亏损）。 |
+| 纳税调整增加额 | adjustIncrease | CIT 调增项（如超标业务招待费/罚款），≥0。 |
+| 纳税调整减少额 | adjustDecrease | CIT 调减项（如免税收入），≥0。 |
+| 应纳税所得额 | taxableIncome | CIT = max(0, 利润总额 + 调增 − 调减)；亏损按 0、不做亏损结转（S7c MVP）。 |
+| 纳税人类型 | taxpayerType | `GENERAL` 一般纳税人 / `SMALL_SCALE` 小规模纳税人（S7a）。 |
+| 销项税额 | outputVat | 一般纳税人 = Σ(不含税销售额 × 税率)，逐行 2 位 HALF_UP。 |
+| 进项税额 | inputVat | 一般纳税人可抵扣进项税额合计。 |
+| 上期留抵税额 | priorCredit | 一般纳税人本期可抵减的上期留抵（S7a 单期入参，不做跨期滚动）。 |
+| 期末留抵税额 | endingCredit | = max(0, 进项+上期留抵−销项)，本期不缴、结转下期。 |
+| 征收率 | levyRate | 小规模简易征收率（如 3%/1%），不抵扣进项。 |
 | 计税 | taxCalculation | — |
 | 计税依据 | taxBasis | — |
 | 税率 | taxRate | — |
-| 应纳税额 | taxPayable | — |
+| 应纳税额 | taxPayable | 一般 = max(0, 销项−进项−上期留抵)；小规模 = 不含税销售额 × 征收率。 |
 | 纳税申报 | taxFiling | 状态 `filingStatus`：`PENDING` 待申报 / `DECLARED` 已申报 / `PAID` 已缴款。 |
 | 申报表 | taxReturn | — |
-| 缴款 | taxPayment | — |
-| 完税凭证 | taxPaymentCertificate | — |
+| 缴款 | taxPayment | 走凭证引擎过账：借 应交税费(2221) / 贷 银行存款(1002)，挂现金流量项目 C06「支付的各项税费」（S7a）。 |
+| 完税凭证 | taxPaymentCertificate | S7a 以缴款凭证 id 作完税凭证载体。 |
+| 附加税费 | surtax | 城建税+教育费附加+地方教育附加合计 `totalSurtax`（S7e），以增值税额为计税依据。 |
+| 城市维护建设税 | urbanMaintenanceTax | = 增值税额 × 城建税率（市区 7%/县镇 5%/其他 1%）（S7e）。 |
+| 教育费附加 | educationSurcharge | = 增值税额 × 3%（S7e）。 |
+| 地方教育附加 | localEducationSurcharge | = 增值税额 × 2%（S7e）。 |
+| 计提（附加税费） | accrue | 借 税金及附加(6403) / 贷 应交税费(2221)，走凭证引擎；幂等（S7e）。 |
+| 计税数据源 | dataSource | `MANUAL` 手工录入 / `LEDGER` 账上取数（S7f）。CIT 账上取数：利润总额取自利润表 `netProfit`。 |
 
 ---
 
@@ -190,3 +223,34 @@
 | 成绩统计 | taskStats | 单任务：状态分布(未开始/进行中/已提交/已评分) + 平均/最高/最低分 + 分数段分布。 |
 | 分数段分布 | distribution | 桶：`<60` / `60-69` / `70-79` / `80-89` / `90-100`（仅统计已评分）。 |
 | 及格率 | passRate | 已评分中 ≥60 占比（前端按 distribution 计算）。 |
+
+---
+
+## 8. 财务分析（analysis，S8a）
+
+> 财务报表比率分析实训。外围域 `finlab-analysis`（S8a 仅依赖 finlab-common，手工录入轨）。同一引擎 `FinancialRatio` 双用算标答+判分；确定性逐比率加权 + 隔离连环错，AI 不计分。比率商保留 2 位 HALF_UP，分母为 0 的比率跳过（不计入标答、不判分）。判分键 = 比率键。
+
+| 中文 | 英文标准词 | 说明 / 约束 |
+|---|---|---|
+| 财务分析 | financialAnalysis | 据报表数据算财务比率并判分。S8a 手工录入轨（账上取数预填留 S8a-2）。 |
+| 报表数据 | financialData | 建题给定：流动资产/存货/应收账款/资产总额/流动负债/负债总额/所有者权益 + 营业收入/营业成本/净利润。 |
+| 比率单位 | unit | `MULTIPLE` 倍 / `PERCENT` 百分比(值已×100) / `TIMES` 周转次数。 |
+| **偿债能力** | solvency | 比率族。 |
+| 流动比率 | currentRatio | 流动资产 ÷ 流动负债（倍）。 |
+| 速动比率 | quickRatio | (流动资产 − 存货) ÷ 流动负债（倍）。 |
+| 资产负债率 | assetLiabilityRatio | 负债总额 ÷ 资产总额 × 100（%）。 |
+| 产权比率 | equityRatio | 负债总额 ÷ 所有者权益（倍）。 |
+| **盈利能力** | profitability | 比率族。 |
+| 销售毛利率 | grossProfitMargin | (营业收入 − 营业成本) ÷ 营业收入 × 100（%）。 |
+| 销售净利率 | netProfitMargin | 净利润 ÷ 营业收入 × 100（%）。 |
+| 净资产收益率 | returnOnEquity (ROE) | 净利润 ÷ 所有者权益 × 100（%）。 |
+| 总资产报酬率 | returnOnAssets (ROA) | 净利润 ÷ 资产总额 × 100（%，S8a 用净利润简化；规范应为息税前利润/平均总资产）。 |
+| **营运能力** | operating | 比率族。 |
+| 应收账款周转率 | receivableTurnover | 营业收入 ÷ 应收账款（次；S8a 用期末余额，非平均余额）。 |
+| 存货周转率 | inventoryTurnover | 营业成本 ÷ 存货（次）。 |
+| 总资产周转率 | totalAssetTurnover | 营业收入 ÷ 资产总额（次）。 |
+| **发展能力** | growth | 比率族（S8a-2）。需上期/期初对比项（教师建题给定 `priorRevenue/priorNetProfit/priorTotalAssets/priorOwnerEquity`）；缺基期则对应增长率分母为 0 被跳过。 |
+| 营业收入增长率 | revenueGrowthRate | (本期营业收入 − 上期营业收入) ÷ 上期营业收入 × 100（%）。 |
+| 净利润增长率 | netProfitGrowthRate | (本期净利润 − 上期净利润) ÷ 上期净利润 × 100（%）。 |
+| 总资产增长率 | totalAssetGrowthRate | (期末资产总额 − 期初资产总额) ÷ 期初资产总额 × 100（%）。 |
+| 资本积累率 | capitalAccumulationRate | (期末所有者权益 − 期初所有者权益) ÷ 期初所有者权益 × 100（%）。 |

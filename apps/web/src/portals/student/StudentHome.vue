@@ -41,6 +41,15 @@ onMounted(load)
       <b>学生工作台 · 待做实训</b>
       <el-button size="small" style="float:right" @click="load">刷新</el-button>
       <el-button size="small" type="success" plain style="float:right;margin-right:8px" @click="router.push('/student/cashier')">出纳实训</el-button>
+      <el-button size="small" type="primary" plain style="float:right;margin-right:8px" @click="router.push('/student/cost')">成本核算实训</el-button>
+      <el-button size="small" plain style="float:right;margin-right:8px;color:#6d28d9;border-color:#c4b5fd" @click="router.push('/student/aux')">辅助生产分配</el-button>
+      <el-button size="small" plain style="float:right;margin-right:8px;color:#0e7490;border-color:#a5e3ef" @click="router.push('/student/batch')">分批法成本</el-button>
+      <el-button size="small" plain style="float:right;margin-right:8px;color:#155e75;border-color:#a5e3ef" @click="router.push('/student/step')">分步法成本</el-button>
+      <el-button size="small" type="warning" plain style="float:right;margin-right:8px" @click="router.push('/student/tax')">纳税申报实训</el-button>
+      <el-button size="small" type="warning" plain style="float:right;margin-right:8px" @click="router.push('/student/cit')">企业所得税实训</el-button>
+      <el-button size="small" type="warning" plain style="float:right;margin-right:8px" @click="router.push('/student/iit')">个人所得税实训</el-button>
+      <el-button size="small" type="warning" plain style="float:right;margin-right:8px" @click="router.push('/student/surtax')">附加税费实训</el-button>
+      <el-button size="small" type="success" plain style="float:right;margin-right:8px" @click="router.push('/student/analysis')">财务分析实训</el-button>
     </template>
     <el-table :data="rows" stripe>
       <el-table-column prop="title" label="实训任务" min-width="220" />

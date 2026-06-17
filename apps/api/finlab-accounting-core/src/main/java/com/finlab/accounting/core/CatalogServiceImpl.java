@@ -42,7 +42,7 @@ public class CatalogServiceImpl implements CatalogService {
     public List<CashFlowItemView> cashFlowItems() {
         return cashFlowItemMapper.selectList(Wrappers.<CashFlowItemPO>lambdaQuery()
                         .orderByAsc(CashFlowItemPO::getCode)).stream()
-                .map(c -> new CashFlowItemView(c.getCode(), c.getName(), c.getActivity()))
+                .map(c -> new CashFlowItemView(c.getId(), c.getCode(), c.getName(), c.getActivity()))
                 .toList();
     }
 }

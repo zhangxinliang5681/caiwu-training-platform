@@ -47,7 +47,9 @@
 8. customer-signoff 锁定项？ — 全部遵守（拆 S5a 不含AI / 独立账簿+账账核对 / 双轨对账单 / 手工勾对考点+自动对账仅练习 / 调节表调平 / 判分确定性红线）。
 9. 开放问题全实现？ — S5a 核心(收付/日记账/账账核对/对账/调节表/确定性判分)全实现；自动对账"练习可用考核禁用"在前端体现，后端 reconcile 为确定性算法。
 10. 出现未确认新视觉/交互？ — CashierWorkspace 沿用 S3 壳 + demo 焦点，brand 蓝绿区分出纳场景；需课堂向任课教师确认。
-- [ ] 12. Act 合并：ADR-007 + task-history + project-memory + ubiquitous-language 回写（择机，避让并发会话）。
+- [x] 12. Act 合并 ✅（2026-06-16）：**ADR-009**（对账并入 accounting-core/独立账簿账账核对/确定性判分）入 decisions-log；**ubiquitous-language §3.4**（出纳/对账 9 术语）已写；**project-memory** 当前阶段+Flyway V12 已更新；**task-history TASK-020** 已记。§7 待补项(术语/ADR/记忆)均落实。
+  - 注：decisions-log/task-history 被并发 S10 会话频繁编辑，本次读最新→编号避让(ADR-009、TASK-020)→追加，未覆盖其内容。
+  - **S5a 完成度**：领域 8 单测 + IT 2(真库) + 前端 build 绿 + ArchUnit 7/7 + 契约/SDK + Vue 页 + §7 复核 + 记忆回写。**仅剩 step9/10 E2E**（需起服务）。
 - 备注：确定性判分(S5b 之前)复用 S2 结果比对，标准答案 = `BankReconciliation.reconcile`；S5b AI 增强待 S10 基建。
 - [ ] 4. Vue 反推原型
 - [ ] 5. OpenAPI 契约

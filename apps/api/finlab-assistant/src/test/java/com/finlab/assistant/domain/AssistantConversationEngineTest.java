@@ -20,7 +20,7 @@ class AssistantConversationEngineTest {
 
     private static LlmRequest reqWithTool() {
         return new LlmRequest("mock", "sys",
-                List.of(new LlmMessage(LlmMessage.Role.USER, "我这题对吗？")),
+                List.of(LlmMessage.user("我这题对吗？")),
                 List.of(new LlmToolSpec("TRIAL_BALANCE", "科目余额表", "{}")),
                 512);
     }
@@ -69,7 +69,21 @@ class AssistantConversationEngineTest {
         assertEquals(13, r.promptTokens());                        // 5+8 累计
         assertEquals(17, r.completionTokens());                    // 5+12 累计
         assertEquals(2, llm.callCount);
-        assertEquals(2, llm.lastMessageCount);                     // 原 USER + 回喂的 TOOL 结果
+        assertEquals(3, llm.lastMessageCount);                     // USER + 助手 tool_use 回合 + 回喂的 TOOL 结果
+    }
+
+    @Test
+    void 流式_最终答文本增量经onDelta推出_且结果一致() {
+        var llm = new ScriptedLlmClient(LlmTurn.finalText("借贷必相等，有借必有贷。", 4, 9));
+        var engine = new AssistantConversationEngine(llm, 3);
+        StringBuilder streamed = new StringBuilder();
+
+        AssistantReply r = engine.ask(ALLOW_WITH_TB, reqWithTool(), call -> fail("不应调工具"),
+                streamed::append);
+
+        assertEquals("借贷必相等，有借必有贷。", r.text());
+        assertEquals(r.text(), streamed.toString(), "流式增量拼接应等于最终答");
+        assertEquals(9, r.completionTokens());
     }
 
     @Test

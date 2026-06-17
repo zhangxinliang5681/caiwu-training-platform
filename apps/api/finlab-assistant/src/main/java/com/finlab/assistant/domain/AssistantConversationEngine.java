@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * 助教 agentic loop（纯 Java，白盒，可 Mock LLM 单测）：裁决放行 → 模型↔工具来回 → 最终答。
@@ -43,6 +44,15 @@ public final class AssistantConversationEngine {
      * @param executor 工具执行器（注入 CurrentContext，保证本人账套只读）
      */
     public AssistantReply ask(AssistantDecision decision, LlmRequest baseReq, ToolExecutor executor) {
+        return ask(decision, baseReq, executor, delta -> { });
+    }
+
+    /**
+     * 流式版：最终答的文本增量经 {@code onDelta} 逐段推出（工具来回的中间回合不推文本）。
+     * 工具编排/护栏/token 累计与非流式完全一致；仅最终回合改用 {@link LlmClient#chatStream}。
+     */
+    public AssistantReply ask(AssistantDecision decision, LlmRequest baseReq, ToolExecutor executor,
+                              Consumer<String> onDelta) {
         if (!decision.allowed()) {
             return AssistantReply.denied(decision.denyReason());
         }
@@ -52,24 +62,23 @@ public final class AssistantConversationEngine {
         int completionTokens = 0;
 
         for (int round = 0; round <= maxToolRounds; round++) {
-            LlmTurn turn = llm.chat(baseReq.withMessages(messages));
+            LlmTurn turn = llm.chatStream(baseReq.withMessages(messages), onDelta);
             promptTokens += turn.promptTokens();
             completionTokens += turn.completionTokens();
 
             if (!turn.wantsTools()) {
                 return AssistantReply.ok(turn.text(), grounding, promptTokens, completionTokens);
             }
-            // 记录模型调工具前的思考文本（若有），保持上下文连贯
-            if (turn.text() != null && !turn.text().isBlank()) {
-                messages.add(new LlmMessage(LlmMessage.Role.ASSISTANT, turn.text()));
-            }
+            // 保留"助手请求工具"回合（含 tool_use），再逐个回喂结果（tool_result 配对 toolCallId）——
+            // 严格 tool-use 协议（Anthropic 等）要求这对结构存在。
+            messages.add(LlmMessage.assistantToolCalls(turn.text(), turn.toolCalls()));
             for (LlmToolCall call : turn.toolCalls()) {
                 if (!isWhitelisted(call.toolName(), baseReq.tools())) {
                     throw new BusinessException(ERR_TOOL_FORBIDDEN, "工具不在白名单：" + call.toolName());
                 }
                 String result = executor.execute(call);
                 grounding.add(call.toolName());
-                messages.add(new LlmMessage(LlmMessage.Role.TOOL, result));
+                messages.add(LlmMessage.toolResult(call.id(), result));
             }
         }
         throw new BusinessException(ERR_LOOP_EXCEEDED, "工具调用轮次超过上限 " + maxToolRounds);

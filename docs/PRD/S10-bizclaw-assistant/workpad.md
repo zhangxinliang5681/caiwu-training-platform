@@ -100,11 +100,65 @@ S10a 地基+学生答疑 → S10b 教师助手 → S10c 加固（见 spec.md §�
 ## S10a 已基本完成（后端全绿 + 前端编译绿，Mock provider）
 剩余 S10a：① 真 provider 适配器 AnthropicLlmClient(+国产)+config ② SSE 流式 ③ OpenAPI/SDK 重生成 ④ E2E(需后端重启+真/Mock 实跑)。然后 S10b 教师助手。
 
-## 下一步（用户选）
-- B 真 provider 适配器 AnthropicLlmClient + config（密钥走环境变量，havingValue 覆盖 mock；翻译层不打网络单测）——让"演示用真实数据"成立
-- C SSE 流式端点 + ChatPanel 打字机渲染
-- D 重打后端 jar + 重启 8888 + 前端联调实跑（需协调并发会话，会占用共享实例）
-- E S10b 教师助手（标准答案草稿/学情分析/评语）
-建议 B：补上真模型，MVP 才算"真数据"闭环；SSE/E2E 随后。
+## B（真 provider 适配器）落地记录（2026-06-16）
+- 经 claude-api 技能核准 Anthropic Messages API（POST /v1/messages；headers x-api-key + anthropic-version:2023-06-01；tool_use/tool_result 严格配对；resp content/stop_reason/usage；模型 id claude-sonnet-4-6 等）。
+- **协议增强**：`LlmMessage` 加 toolCalls(ASSISTANT)/toolCallId(TOOL) + 工厂 user/assistant/assistantToolCalls/toolResult；引擎改为保留"助手 tool_use 回合 + 配对 tool_result"（之前扁平化丢配对，严格协议会 400）。引擎/服务/测试调用点改用工厂。
+- **`AnthropicLlmClient`**（infra，`@ConditionalOnProperty provider=anthropic`）：RestClient 调 /v1/messages；buildBody/parseTurn 抽为**静态纯方法**（不打网络可单测）；连续 TOOL 合并为一条 user 多 tool_result；密钥/baseUrl/version 走 `finlab.assistant.anthropic.*`（@Value，密钥环境变量）；模型取 LlmRequest.model。chatStream 暂用默认非流式（SSE 端点=里程碑 C）。异常→BusinessException ASSISTANT_LLM_ERROR（上层旁路落 FAILED）。
+- **双 bean 互斥验证**：provider 未设→仅 Mock（matchIfMissing）；=anthropic→仅 Anthropic。IT 用缺省 Mock 启动正常。
+- 测试 `AnthropicLlmClientTest` **4 例**（构建体含模型/system/工具 + tool_use↔tool_result 配对 + 文本/工具响应解析）。**assistant 单测 25**（policy8+engine5+gateway8+anthropic4）；AssistantApiIT 2 + AssistantServiceIT 4 真 MySQL 绿；ArchUnit 7/7；BUILD SUCCESS。
+- **未验证项**：未对 Anthropic 真实 API 发过请求（无 key/网络），适配器按文档实现待真 key 联调；国产适配器（DashScope/DeepSeek 等）同范式后补（OpenAI 兼容端点可另写一个 @ConditionalOnProperty bean）。
+
+## 切换到真模型（运维）
+设环境/yaml：`finlab.assistant.provider=anthropic`、`finlab.assistant.model=claude-sonnet-4-6`、`finlab.assistant.anthropic.api-key=$KEY`（base-url 默认 api.anthropic.com）。未设则 provider=mock 缺省（无需 key 可跑）。**未代改 application.yml**（共享/并发，避冲突）。
+
+## E（S10b 教师助手）落地记录（2026-06-16）
+- 教师侧走**上下文注入**（直调 LlmClient，无 tool-calling——教师可见全部数据无作弊约束），AI 产出**只读不写判分**。
+- 后端：`TeacherAssistantService`(+Impl @Service，**requireTeacher 业务层裁决**仅教师，不动 SecurityConfig)：
+  - `draftStandardAnswer(desc,industry)`→`StandardAnswerDraft{lines[],note}`（提示模型出 JSON 数组，best-effort 解析；Mock 不出结构化→lines 空+note 原文，真模型才填）。
+  - `analyzeClass(taskId)`→注入 teaching.taskStats 文本→学情分析。
+  - `suggestComment(studentTaskId)`→注入 grading.getResult→评语（未判分抛 RESULT_NOT_FOUND）。
+  - 异常→ASSISTANT_UNAVAILABLE（旁路）。assistant pom 加 finlab-teaching 依赖。
+- web：`TeacherAssistantController` /api/assistant/teacher/{standard-draft, tasks/{id}/analysis, student-tasks/{id}/comment}（认证即可，教师裁决在服务层）。
+- 前端：assistant api 加 draftStandardAnswer/analyzeClass/suggestComment（裸 fetch）；**TeacherStats 接「🤖 AI 学情分析」**按钮→蓝框展示（带"AI 参考·不计入成绩"标签）。
+- 测试：`TeacherAssistantIT` **3/3 真 MySQL**（草稿非空对象/学情分析返文本/非教师 ASSISTANT_TEACHER_ONLY）；assistant 单测 25；ArchUnit 7/7；**vue-tsc+vite build 绿**；BUILD SUCCESS。
+- **（G 已补，2026-06-16）** TeacherGrading 接线完成：标准答案维护卡头「🤖 AI 生成草稿」(ElMessageBox.prompt 收业务描述 + 任务行业→draftStandardAnswer→填入可编辑 lines，教师校对后既有 save→setStandard 才生效；mock 无结构化时 alert 原文)；改分抽屉「🤖 AI 评语」→suggestComment 填入意见框。vite build 绿。**S10b 前端 100% 接通**（学情分析+草稿+评语）。
+
+## S10 MVP 两端已基本完成
+学生端(S10a 全)：policy/engine/tools/service/DB/web/ChatPanel/Anthropic 适配器。教师端(S10b)：草稿/学情分析/评语后端+IT 全绿，学情分析前端已接。
+
+## S10c 加固落地记录（2026-06-16，TASK-024）
+- **V14__assistant_config.sql**：租户级 enabled + daily_message_quota（一租户一行，无行回退默认 enabled=true/quota=50）。仅落两个**可强制执行**维度；**并发限流诚实缓到 Redis**，不放空字段冒充已实现。
+- `AssistantConfigService(+Impl)`：get/update(管理员 upsert)/enabled/dailyMessageQuota。
+- **`AssistantServiceImpl.ask` 前置裁决**（幂等命中后、组工具前）：总开关关→`ASSISTANT_DISABLED_BY_ADMIN`；当日「已应答」(ASSISTANT/OK)计数≥额度→`ASSISTANT_QUOTA_EXCEEDED`，**直接抛不污染会话历史**（区别防作弊 DENIED）；额度按已应答计精准封顶模型成本。构造多注入 configService。
+- **`AssistantAuditService(+Impl)`**（管理员只读，CurrentContext 租户隔离）：listConversations(批量聚合 token，2 查询避 N+1)/messages(明细含失败/拒绝/取数留痕)/tenantUsage(OK-only SQL 聚合)。`AssistantMessageMapper` 加 3 个 @Select(countAnsweredSince/aggregateByConversation/tenantUsage)。
+- `AssistantAdminController` 挂 **`/api/admin/assistant/**`——复用 ADR-010 既有 `/api/admin/** ROLE_ADMIN`，不改 SecurityConfig**。
+- 前端 `AdminAssistant.vue`（裸 fetch：配额开关表单 + 用量卡 + 会话审计表 + 消息抽屉）+ 路由 `/admin/assistant` + 菜单「🤖 智能助教」；assistant api 加 5 个 admin 函数。
+- **测试**：`AssistantHardeningIT` **5/5 真 MySQL**；assistant 单测 25、ArchUnit 7/7、既有 IT(Api2/Service4/Teacher3) 无回归；BUILD SUCCESS。前端 vue-tsc **我方文件 0 错**（全量 6 错均为并发 S6 改 grading/api-client 未 regen 所致）。决策 ADR-011。
+- **并发坑**：基线绿后被并发 **S6 成本核算**给 GradingService 加 `getStandard(Long,Long)`，破我模块 test fake——只补本模块 `AssistantToolGatewayTest.FakeGrading` 一个 override，未碰他们 GradingService。**未重打/重启共享 8888**。
+
+## C/F 增强落地记录（2026-06-17，TASK-027，决策 ADR-015）
+- **C SSE 流式打字机**：引擎加 `ask(...,Consumer<String> onDelta)` 重载（仅最终答回合走 chatStream，3 参委托 4 参）；`AssistantServiceImpl.ask/askStream` 共用 `askInternal(onDelta)`（裁决/工具/落库/幂等/配额一致）；`MockLlmClient.chatStream` 按 8 字切片多帧；`AssistantController` 加 `POST /api/assistant/messages/stream`(SseEmitter)——前端 **fetch+ReadableStream POST 带 Bearer**（非 EventSource，解决 SSE 鉴权开放点）、**请求线程捕获 CurrentContext→工作线程 set/clear**（ThreadLocal 透传）；事件 delta/done/error。前端 `assistant.ts` askStream + `ChatPanel` 逐字气泡。
+- **F 国产 provider**：`OpenAiCompatLlmClient`（provider=openai，OpenAI 兼容覆盖 DashScope/DeepSeek/Kimi，内网改 base-url），buildBody/parseTurn 静态纯方法离线单测，function-calling tool_calls↔role=tool。
+- **测试**：assistant 单测 **31**（+openai4/+mock1/+engine 流式1）；bootstrap 全 IT 绿（Api2/Hardening5/Service4/Teacher3 真库、ArchUnit7/7、BUILD SUCCESS）；前端 `pnpm build` ✓ 绿。
+- **未跑**：SSE 浏览器/E2E 未实跑（运行中 8888 早于 V14/SSE，未单方重启）；真 provider 未对真实 API 发请求（无 key）。
+
+## S10d 模型自助配置落地记录（2026-06-17，TASK-031，决策 ADR-016）
+- 用户要"前端添加模型、密钥加密保存"。**密钥红线放宽为密文入库**：`AesGcmCipher`(AES-256-GCM，主密钥走环境变量 `finlab.assistant.crypto-key`)；DB 存密文，视图只给掩码+keyConfigured、永不回显明文，编辑留空=保持原密钥。
+- **V18__assistant_model.sql**(每租户多行、is_active 至多一个、软删+乐观锁)；`AssistantModelService` CRUD/activate + `resolveActive(tenantId)`(无行回退默认 mock)。
+- **运行时路由**：去掉适配器 @ConditionalOnProperty → `LlmClientFactory` 按 ResolvedModel 现建；`AssistantServiceImpl`/`TeacherAssistantServiceImpl` 每请求解析 client+模型 id。端点 `/api/admin/assistant/models`。前端 AdminAssistant.vue 加「模型配置」卡+加/改弹窗。
+- **测试**：assistant 单测 36（+AesGcmCipher5）；AssistantModelIT 5/5 真库（加密不回显/解密路由/单 active/留空保持/租户隔离）；全 IT 绿 ArchUnit 7/7 BUILD SUCCESS；前端 build 绿。
+- D 实跑现在更顺：管理端加一条 openai/anthropic 模型+填真 key+启用即生效，**无需改配置文件/重启**（仍需协调重启含 V14/V18 的 8888 jar 一次）。
+
+## 隔离实跑 + E2E（2026-06-17，TASK-031 续）
+- 用户选"另起端口"：隔离栈 **后端 8889 + 独立库 finlab_s10d**（spring-boot:run 从 classes 跑、不锁共享 finlab.jar，Flyway 全新至 V19 含 V18）+ **前端 5175**（throwaway `vite.s10d.config.ts` 代理 8889，不动共享 5173/vite.config）。
+- curl 实测全绿：模型 CRUD(密文入库/仅掩码无明文) · 激活 openai 假 key→ask 命中真适配器报 ASSISTANT_LLM_ERROR(证运行时路由) · 删除回退 mock · **SSE 7 帧 delta+done**。
+- **Playwright E2E 绿**：`e2e/assistant-model.spec.ts`（throwaway `playwright.s10d.config.ts`→5175）管理员加模型→掩码可见(不含明文)→启用→删除，1 passed，截图 `e2e/screenshots/s10d-model-config.png`。
+- 隔离栈留着供用户点查/真模型试跑；清理由用户后续处理。
+
+## 下一步（剩余 S10，均有外部前置）
+- **D 真模型实跑**：配 `finlab.assistant.provider=anthropic|openai` + `*.api-key=$KEY` + `model=` → 协调重启含 V14+assistant+SSE 的统一 8888 jar → 浏览器走通四条端到端 + 上游真 token 级 SSE（可在适配器覆盖 chatStream 接真流）。
+- **Playwright E2E**：同上需统一重启后端（学生 BizClaw 抽屉问答看流式气泡 + 管理端配额/审计页）。
+- **并发限流**：待 Redis 分布式计数。
+- 按任务维度额度：小增强，待需要。
 > 历史下一步（均已完成）：grill-me→7a policy→7b SPI/engine→7c tools→7d+6 service/DB→5 web/边界。——policy 裁决 → AssistantToolCatalog 建 tools → AssistantToolGateway.boundTo(从会话+CurrentContext 绑 ctx) → AssistantConversationEngine.ask → 落库会话/消息(一行一条)+幂等(Idempotency-Key)+失败记录(status=FAILED 旁路) + **V12__assistant.sql** 三表。再 5(契约/SecurityConfig 含 SSE 鉴权/ArchUnit assistant 断言) + provider 适配器(Anthropic/国产)+config + 前端。
 > 并发提醒：S5(出纳) 已落 BankReconciliationTest 等到共享树；改 bootstrap/ArchitectureTest/CLAUDE/记忆/decisions-log 前先 Read。迁移已约定用 V12。

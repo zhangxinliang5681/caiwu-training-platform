@@ -70,6 +70,8 @@ test('学生 UI：工作区 期初激活→仿真记账→提交判分→满分1
   await ve.getByPlaceholder('0.00').nth(0).fill('400')   // row0 借方
   await ve.getByPlaceholder('编码').nth(1).fill('6001')
   await ve.getByPlaceholder('0.00').nth(3).fill('400')   // row1 贷方
+  // 现金类科目(1001)须挂现金流量项目（强制标注），选第一个真实项目
+  await ve.locator('.cf-sel').first().selectOption({ index: 1 })
   await expect(ve.getByText('借贷平衡 ✓')).toBeVisible()
   await ve.getByRole('button', { name: '保存凭证' }).click()
   await expect(page.locator('.el-message').filter({ hasText: '已保存并过账' })).toBeVisible()

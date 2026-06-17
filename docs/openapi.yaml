@@ -28,6 +28,26 @@ paths:
         "200":
           description: OK
   /api/grading/tasks/{taskId}/standard:
+    get:
+      tags:
+      - grading-controller
+      operationId: getStandard
+      parameters:
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StandardLineDto'
     put:
       tags:
       - grading-controller
@@ -50,6 +70,70 @@ paths:
       responses:
         "200":
           description: OK
+  /api/admin/courses/{id}:
+    put:
+      tags:
+      - course-controller
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+    delete:
+      tags:
+      - course-controller
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+  /api/admin/assistant/config:
+    get:
+      tags:
+      - assistant-admin-controller
+      operationId: getConfig
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AssistantConfigView'
+    put:
+      tags:
+      - assistant-admin-controller
+      operationId: updateConfig
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantConfigUpdateRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AssistantConfigView'
   /api/training/tasks:
     get:
       tags:
@@ -243,11 +327,84 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/LoginResponse'
+  /api/assistant/teacher/standard-draft:
+    post:
+      tags:
+      - teacher-assistant-controller
+      operationId: draft
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StandardAnswerDraft'
+  /api/assistant/messages:
+    post:
+      tags:
+      - assistant-controller
+      operationId: ask
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskMessageRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AssistantReplyView'
+  /api/admin/courses:
+    get:
+      tags:
+      - course-controller
+      operationId: list_1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourseView'
+    post:
+      tags:
+      - course-controller
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IdResponse'
   /api/account-sets:
     get:
       tags:
       - account-set-controller
-      operationId: list_1
+      operationId: list_3
       responses:
         "200":
           description: OK
@@ -260,7 +417,7 @@ paths:
     post:
       tags:
       - account-set-controller
-      operationId: create_1
+      operationId: create_2
       requestBody:
         content:
           application/json:
@@ -368,6 +525,99 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/IdResponse'
+  /api/account-sets/{setId}/cost-tasks:
+    post:
+      tags:
+      - cost-accounting-controller
+      operationId: create_3
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CostTaskDto'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IdResponse'
+  /api/account-sets/{setId}/cost-tasks/{taskId}/submissions:
+    post:
+      tags:
+      - cost-accounting-controller
+      operationId: submit_1
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: number
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/SubmitResultView'
+  /api/account-sets/{setId}/cost-tasks/{taskId}/carry-forward:
+    post:
+      tags:
+      - cost-accounting-controller
+      operationId: carryForward
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CarryForwardView'
   /api/account-sets/{setId}/close:
     post:
       tags:
@@ -422,7 +672,7 @@ paths:
     post:
       tags:
       - period-controller
-      operationId: carryForward
+      operationId: carryForward_1
       parameters:
       - name: setId
         in: path
@@ -446,7 +696,7 @@ paths:
     post:
       tags:
       - auxiliary-controller
-      operationId: create_2
+      operationId: create_4
       parameters:
       - name: setId
         in: path
@@ -636,6 +886,142 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/UserView'
+  /api/assistant/teacher/tasks/{taskId}/analysis:
+    get:
+      tags:
+      - teacher-assistant-controller
+      operationId: analysis
+      parameters:
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/TextReply'
+  /api/assistant/teacher/student-tasks/{studentTaskId}/comment:
+    get:
+      tags:
+      - teacher-assistant-controller
+      operationId: comment
+      parameters:
+      - name: studentTaskId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/TextReply'
+  /api/admin/audit-logs:
+    get:
+      tags:
+      - audit-controller
+      operationId: list_2
+      parameters:
+      - name: role
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: result
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: kw
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 200
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditLogView'
+  /api/admin/assistant/usage:
+    get:
+      tags:
+      - assistant-admin-controller
+      operationId: usage
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AssistantUsageView'
+  /api/admin/assistant/conversations:
+    get:
+      tags:
+      - assistant-admin-controller
+      operationId: conversations
+      parameters:
+      - name: userId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConversationSummaryView'
+  /api/admin/assistant/conversations/{id}/messages:
+    get:
+      tags:
+      - assistant-admin-controller
+      operationId: messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AssistantMessageView'
   /api/account-sets/{setId}/reports/trial-balance:
     get:
       tags:
@@ -790,6 +1176,31 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/AuxiliaryBalanceView'
+  /api/account-sets/{setId}/cost-tasks/{taskId}/standard-answer:
+    get:
+      tags:
+      - cost-accounting-controller
+      operationId: standardAnswer
+      parameters:
+      - name: setId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CostResultView'
   /api/account-sets/{setId}/cashier/journal:
     get:
       tags:
@@ -907,6 +1318,42 @@ components:
         expectedClosing:
           type: number
         weight:
+          type: integer
+          format: int32
+    CourseRequest:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        term:
+          type: string
+        teacherName:
+          type: string
+        studentClass:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+    AssistantConfigUpdateRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        dailyMessageQuota:
+          type: integer
+          format: int32
+    AssistantConfigView:
+      type: object
+      properties:
+        tenantId:
+          type: integer
+          format: int64
+        enabled:
+          type: boolean
+        dailyMessageQuota:
           type: integer
           format: int32
     PublishTaskRequest:
@@ -1050,6 +1497,76 @@ components:
         tenantId:
           type: integer
           format: int64
+    DraftRequest:
+      type: object
+      properties:
+        businessDescription:
+          type: string
+        industry:
+          type: string
+    StandardAnswerDraft:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/StandardLineDraft'
+        note:
+          type: string
+    StandardLineDraft:
+      type: object
+      properties:
+        accountCode:
+          type: string
+        accountName:
+          type: string
+        direction:
+          type: string
+        expectedClosing:
+          type: number
+        weight:
+          type: integer
+          format: int32
+        reason:
+          type: string
+    AskMessageRequest:
+      type: object
+      properties:
+        conversationId:
+          type: integer
+          format: int64
+        studentTaskId:
+          type: integer
+          format: int64
+        question:
+          type: string
+    AssistantReplyView:
+      type: object
+      properties:
+        conversationId:
+          type: integer
+          format: int64
+        messageId:
+          type: integer
+          format: int64
+        allowed:
+          type: boolean
+        denyReason:
+          type: string
+        content:
+          type: string
+        groundingRefs:
+          type: array
+          items:
+            type: string
+        promptTokens:
+          type: integer
+          format: int32
+        completionTokens:
+          type: integer
+          format: int32
+        status:
+          type: string
     CreateAccountSetRequest:
       type: object
       properties:
@@ -1157,6 +1674,84 @@ components:
           type: number
         counterparty:
           type: string
+    CostProductDto:
+      type: object
+      properties:
+        name:
+          type: string
+        completedQuantity:
+          type: number
+        wipQuantity:
+          type: number
+        materialCompletionRate:
+          type: number
+        processingCompletionRate:
+          type: number
+        directMaterial:
+          type: number
+        directLabor:
+          type: number
+        laborHours:
+          type: number
+    CostTaskDto:
+      type: object
+      properties:
+        period:
+          type: string
+        title:
+          type: string
+        method:
+          type: string
+        mode:
+          type: string
+        totalOverhead:
+          type: number
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostProductDto'
+    LineView:
+      type: object
+      properties:
+        key:
+          type: string
+        expected:
+          type: number
+        answer:
+          type: number
+        weight:
+          type: integer
+          format: int32
+        earned:
+          type: integer
+          format: int32
+        status:
+          type: string
+    SubmitResultView:
+      type: object
+      properties:
+        score:
+          type: number
+        earnedWeight:
+          type: integer
+          format: int32
+        totalWeight:
+          type: integer
+          format: int32
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineView'
+    CarryForwardView:
+      type: object
+      properties:
+        voucherId:
+          type: integer
+          format: int64
+        amount:
+          type: number
+        alreadyCarried:
+          type: boolean
     ReceiptPaymentDto:
       type: object
       properties:
@@ -1382,12 +1977,139 @@ components:
     CashFlowItemView:
       type: object
       properties:
+        id:
+          type: integer
+          format: int64
         code:
           type: string
         name:
           type: string
         activity:
           type: string
+    TextReply:
+      type: object
+      properties:
+        text:
+          type: string
+    CourseView:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+        name:
+          type: string
+        term:
+          type: string
+        teacherName:
+          type: string
+        studentClass:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AuditLogView:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        username:
+          type: string
+        role:
+          type: string
+        action:
+          type: string
+        target:
+          type: string
+        result:
+          type: string
+        ip:
+          type: string
+    AssistantUsageView:
+      type: object
+      properties:
+        messageCount:
+          type: integer
+          format: int64
+        promptTokens:
+          type: integer
+          format: int64
+        completionTokens:
+          type: integer
+          format: int64
+        failedCount:
+          type: integer
+          format: int64
+        deniedCount:
+          type: integer
+          format: int64
+    ConversationSummaryView:
+      type: object
+      properties:
+        conversationId:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+        role:
+          type: string
+        title:
+          type: string
+        studentTaskId:
+          type: integer
+          format: int64
+        modeAtAsk:
+          type: string
+        messageCount:
+          type: integer
+          format: int32
+        promptTokens:
+          type: integer
+          format: int64
+        completionTokens:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+    AssistantMessageView:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        sender:
+          type: string
+        content:
+          type: string
+        model:
+          type: string
+        promptTokens:
+          type: integer
+          format: int32
+        completionTokens:
+          type: integer
+          format: int32
+        groundingRefs:
+          type: string
+        status:
+          type: string
+        errorCode:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
     AccountSetView:
       type: object
       properties:
@@ -1549,6 +2271,34 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuxiliaryBalanceRow'
+    CostResultView:
+      type: object
+      properties:
+        overheadRate:
+          type: number
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductView'
+        carryForwardAmount:
+          type: number
+        expectedAnswers:
+          type: object
+          additionalProperties:
+            type: number
+    ProductView:
+      type: object
+      properties:
+        name:
+          type: string
+        allocatedOverhead:
+          type: number
+        finishedTotal:
+          type: number
+        wipTotal:
+          type: number
+        unitCost:
+          type: number
     CashierJournalView:
       type: object
       properties:

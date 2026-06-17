@@ -25,6 +25,12 @@ public class GradingController {
         gradingService.setStandard(CurrentContext.tenantId(), taskId, lines);
     }
 
+    /** 读取某任务已存的标准答案（教师维护页回显）。仅教师可读（含标准答案，见 SecurityConfig）。 */
+    @GetMapping("/tasks/{taskId}/standard")
+    public List<StandardLineDto> getStandard(@PathVariable Long taskId) {
+        return gradingService.getStandard(CurrentContext.tenantId(), taskId);
+    }
+
     /** 查看某次作答判分结果（学生看分/错误，教师复核）；未判分返回 204 空。 */
     @GetMapping("/student-tasks/{studentTaskId}/result")
     public GradingResultView result(@PathVariable Long studentTaskId) {

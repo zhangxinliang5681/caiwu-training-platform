@@ -73,6 +73,16 @@ public class GradingServiceImpl implements GradingService {
     }
 
     @Override
+    public List<StandardLineDto> getStandard(Long tenantId, Long taskId) {
+        return standardMapper.selectList(Wrappers.<GradingStandardLinePO>lambdaQuery()
+                        .eq(GradingStandardLinePO::getTaskId, taskId)
+                        .orderByAsc(GradingStandardLinePO::getAccountCode)).stream()
+                .map(p -> new StandardLineDto(p.getAccountCode(), p.getAccountName(),
+                        DebitCredit.valueOf(p.getDirection()), new Money(p.getExpectedClosing()), p.getWeight()))
+                .toList();
+    }
+
+    @Override
     @Transactional
     public GradingResultView grade(GradeRequest req) {
         // 1. 标准答案

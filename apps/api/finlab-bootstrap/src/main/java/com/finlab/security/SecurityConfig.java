@@ -36,10 +36,13 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/training/tasks/*/submissions").hasRole("TEACHER")
                 .requestMatchers(HttpMethod.POST, "/api/training/student-tasks/*/review").hasRole("TEACHER")
                 .requestMatchers(HttpMethod.PUT, "/api/grading/tasks/*/standard").hasRole("TEACHER")
+                .requestMatchers(HttpMethod.GET, "/api/grading/tasks/*/standard").hasRole("TEACHER")
                 // 教师端（题库/发布/看板/统计）整段教师专属
                 .requestMatchers("/api/teaching/**").hasRole("TEACHER")
                 // 管理端用户/岗位管理整段管理员专属
                 .requestMatchers("/api/iam/users/**").hasRole("ADMIN")
+                // 管理端操作审计日志查询整段管理员专属
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // 其余接口：已认证即可
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e

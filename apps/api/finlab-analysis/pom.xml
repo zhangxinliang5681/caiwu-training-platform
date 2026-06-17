@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.finlab</groupId>
+    <artifactId>finlab-parent</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+  </parent>
+  <artifactId>finlab-analysis</artifactId>
+
+  <dependencies>
+    <!-- 外围域（财务分析+判分自成有界上下文）：手工录入轨只需 finlab-common（Money/CurrentContext/BusinessException）。
+         S8a-2 账上取数轨加 finlab-accounting-api（只读 ReportingService 取报表项预填，不碰 accounting-core/他域 infra）。
+         守 ArchUnit 规则9 analysis_is_outermost（analysis 仍无人依赖、无环）。 -->
+    <dependency><groupId>com.finlab</groupId><artifactId>finlab-common</artifactId></dependency>
+    <dependency><groupId>com.finlab</groupId><artifactId>finlab-accounting-api</artifactId></dependency>
+    <!-- 持久化 + Spring（分析题/作答落库）；DTO JSON -->
+    <dependency><groupId>com.baomidou</groupId><artifactId>mybatis-plus-spring-boot3-starter</artifactId><version>3.5.7</version></dependency>
+    <dependency><groupId>org.springframework</groupId><artifactId>spring-webmvc</artifactId></dependency>
+    <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
+  </dependencies>
+</project>

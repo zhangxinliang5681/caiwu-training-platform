@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { trainingApi } from '@/modules/training'
 import { gradingApi, type StandardLineDto, type GradingResultView } from '@/modules/grading'
+import { assistantApi } from '@/modules/assistant'
 
 type Task = Awaited<ReturnType<typeof trainingApi.listTasks>>[number]
 type Submission = Awaited<ReturnType<typeof trainingApi.listTaskSubmissions>>[number]
@@ -20,6 +21,55 @@ const lines = ref<LineRow[]>([blank()])
 const totalWeight = () => lines.value.reduce((s, l) => s + (l.weight || 0), 0)
 function addRow() { lines.value.push(blank()) }
 function delRow(i: number) { lines.value.splice(i, 1) }
+
+// 选任务时回显已存标准答案（无则给一空行供录入）
+const loadingStandard = ref(false)
+async function loadStandard() {
+  if (!taskId.value) { lines.value = [blank()]; return }
+  loadingStandard.value = true
+  try {
+    const std = await gradingApi.getStandard(taskId.value)
+    lines.value = std.length
+      ? std.map(s => ({
+          accountCode: s.accountCode ?? '', accountName: s.accountName ?? '',
+          direction: s.direction === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+          expectedClosing: s.expectedClosing ?? null, weight: s.weight ?? 10,
+        }))
+      : [blank()]
+  } catch (e) { ElMessage.error('加载标准答案失败：' + String(e)) } finally { loadingStandard.value = false }
+}
+
+// —— AI 生成标准答案草稿（BizClaw，仅建议，教师校对后保存才生效）——
+const drafting = ref(false)
+async function aiDraft() {
+  if (!taskId.value) { ElMessage.warning('请先选择实训任务'); return }
+  const task = tasks.value.find(t => t.id === taskId.value)
+  let desc = ''
+  try {
+    const r = await ElMessageBox.prompt(
+      '描述本题业务，AI 据此推断各科目期末余额作为草稿（仅建议，需你逐行校对后保存才生效）',
+      'AI 生成标准答案草稿', { inputType: 'textarea', confirmButtonText: '生成', cancelButtonText: '取消' })
+    desc = r.value ?? ''
+  } catch { return }
+  if (!desc.trim()) return
+  drafting.value = true
+  try {
+    const draft = await assistantApi.draftStandardAnswer(desc.trim(), task?.industry ?? '')
+    if (draft.lines.length) {
+      lines.value = draft.lines.map(l => ({
+        accountCode: l.accountCode ?? '',
+        accountName: l.accountName ?? '',
+        direction: l.direction === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+        expectedClosing: l.expectedClosing,
+        weight: l.weight || 10,
+      }))
+      ElMessage.success(`AI 生成 ${draft.lines.length} 条草稿，请校对后点"保存标准答案"`)
+    } else {
+      ElMessageBox.alert(draft.note || 'AI 未能给出结构化草稿', 'AI 草稿（参考）')
+    }
+  } catch (e) { ElMessage.error(String(e instanceof Error ? e.message : e)) }
+  finally { drafting.value = false }
+}
 
 async function save() {
   if (!taskId.value) { ElMessage.warning('请先选择实训任务'); return }
@@ -71,6 +121,15 @@ async function openReview(row: Submission) {
     drawer.value = true
   } catch (e) { ElMessage.error(String(e)) }
 }
+// —— AI 评语建议（填入意见框，教师可改，纯参考）——
+const commenting = ref(false)
+async function aiComment() {
+  if (!reviewing.value?.studentTaskId) return
+  commenting.value = true
+  try { reviewComment.value = await assistantApi.suggestComment(reviewing.value.studentTaskId) }
+  catch (e) { ElMessage.error(String(e instanceof Error ? e.message : e)) }
+  finally { commenting.value = false }
+}
 async function applyReview() {
   if (!reviewing.value?.studentTaskId || reviewScore.value == null) return
   try {
@@ -82,7 +141,7 @@ async function applyReview() {
   } catch (e) { ElMessage.error(String(e)) }
 }
 
-watch(taskId, loadSubs)
+watch(taskId, () => { loadSubs(); loadStandard() })
 onMounted(async () => {
   loading.value = true
   try { tasks.value = await trainingApi.listTasks() } finally { loading.value = false }
@@ -103,11 +162,13 @@ onMounted(async () => {
     </el-card>
 
     <!-- 标准答案维护 -->
-    <el-card style="margin-bottom:12px">
+    <el-card style="margin-bottom:12px" v-loading="loadingStandard">
       <template #header>
         <b>标准答案维护</b>
-        <span style="color:#909399;font-size:12px;margin-left:10px">判分口径：学生账套各科目期末余额对标准答案，按权重计分</span>
+        <span style="color:#909399;font-size:12px;margin-left:10px">判分口径：学生账套各科目期末余额对标准答案，按权重计分（选任务后自动回显已存答案）</span>
         <el-button size="small" style="float:right" @click="addRow">+ 增加科目</el-button>
+        <el-button size="small" type="success" plain style="float:right;margin-right:8px"
+                   :loading="drafting" :disabled="!taskId" @click="aiDraft">🤖 AI 生成草稿</el-button>
       </template>
       <el-table :data="lines" size="small" border>
         <el-table-column type="index" width="44" />
@@ -186,6 +247,9 @@ onMounted(async () => {
           </el-form-item>
           <el-form-item label="意见">
             <el-input v-model="reviewComment" placeholder="复核意见（可空）" style="width:240px" />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="success" plain :loading="commenting" @click="aiComment">🤖 AI 评语</el-button>
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="applyReview">保存改分</el-button>

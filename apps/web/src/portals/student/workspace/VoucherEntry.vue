@@ -1,17 +1,23 @@
 <script setup lang="ts">
 // 仿真凭证录入屏（财务深蓝表头 + 凭证头 + 分录 + F7 + 实时借贷校验 + 大写金额，不平禁保存）。
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { accountingApi } from '@/modules/accounting'
+import { accountingApi, catalogApi } from '@/modules/accounting'
 import { rmbUpper } from '@/shared/utils/rmb'
 import F7Dialog, { type Acct } from './F7Dialog.vue'
 
 const props = defineProps<{ setId: number; accounts: Acct[]; period: string }>()
 const emit = defineEmits<{ (e: 'posted'): void }>()
 
-interface EntryRow { summary: string; accountCode: string; accountName: string; debit: number | null; credit: number | null }
-const blank = (): EntryRow => ({ summary: '', accountCode: '', accountName: '', debit: null, credit: null })
+interface EntryRow { summary: string; accountCode: string; accountName: string; debit: number | null; credit: number | null; cashFlowItemId: number | null }
+const blank = (): EntryRow => ({ summary: '', accountCode: '', accountName: '', debit: null, credit: null, cashFlowItemId: null })
 const entries = ref<EntryRow[]>([blank(), blank()])
+
+// 现金流量项目字典（触及现金类科目的分录须强制挂接，否则后端拒绝过账 VOUCHER_CASHFLOW_UNTAGGED）
+const CASH_CODES = ['1001', '1002']
+const isCash = (code: string) => CASH_CODES.includes((code || '').trim())
+const cashFlowItems = ref<Awaited<ReturnType<typeof catalogApi.cashFlowItems>>>([])
+onMounted(async () => { try { cashFlowItems.value = await catalogApi.cashFlowItems() } catch { /* 字典不可用时不阻塞录入 */ } })
 
 const voucherNo = ref(1)
 const voucherDate = ref(`${props.period}-01`)
@@ -46,9 +52,19 @@ function syncName(r: EntryRow) {
 }
 
 async function save() {
-  const es = entries.value
-    .filter((e) => e.accountCode && ((e.debit || 0) > 0 || (e.credit || 0) > 0))
-    .map((e) => ({ summary: e.summary || '业务', accountCode: e.accountCode.trim(), debitAmount: e.debit || undefined, creditAmount: e.credit || undefined }))
+  const valid = entries.value.filter((e) => e.accountCode && ((e.debit || 0) > 0 || (e.credit || 0) > 0))
+  // 现金流量强制：非纯现金划转时，现金类分录必须挂现金流量项目（与后端校验一致，前端先拦友好提示）
+  const allCash = valid.length > 0 && valid.every((e) => isCash(e.accountCode))
+  const untagged = allCash ? [] : valid.filter((e) => isCash(e.accountCode) && e.cashFlowItemId == null)
+  if (untagged.length) {
+    ElMessage.error(`现金类分录须选择现金流量项目：科目 ${untagged.map((e) => e.accountCode.trim()).join('、')}`)
+    return
+  }
+  const es = valid.map((e) => ({
+    summary: e.summary || '业务', accountCode: e.accountCode.trim(),
+    debitAmount: e.debit || undefined, creditAmount: e.credit || undefined,
+    cashFlowItemId: e.cashFlowItemId ?? undefined,
+  }))
   if (es.length < 2) { ElMessage.warning('至少两条有效分录'); return }
   if (!balanced.value) { ElMessage.error('借贷不平衡，不能保存'); return }
   posting.value = true
@@ -86,6 +102,13 @@ async function save() {
               <input v-model="r.accountCode" class="cell code" placeholder="编码" @blur="syncName(r)" />
               <span class="aname">{{ r.accountName }}</span>
               <span class="f7btn" @click="openF7(i)">F7</span>
+            </div>
+            <div v-if="isCash(r.accountCode)" class="cf">
+              <span class="cf-l">现金流量</span>
+              <select v-model="r.cashFlowItemId" class="cf-sel" :class="{ miss: r.cashFlowItemId == null }">
+                <option :value="null">— 选择项目（必填）—</option>
+                <option v-for="it in cashFlowItems" :key="it.id!" :value="it.id!">{{ it.code }} {{ it.name }}</option>
+              </select>
             </div>
           </td>
           <td><input v-model.number="r.debit" class="cell num" type="number" placeholder="0.00" @input="onDebit(r)" /></td>
@@ -126,6 +149,10 @@ table.vt td.c { text-align: center; color: #7a8aa0; }
 .cell:focus { border-color: #0a4a8f; background: #fafdff; }
 .cell.num { text-align: right; font-variant-numeric: tabular-nums; }
 .acct { display: flex; align-items: center; gap: 4px; }
+.cf { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+.cf-l { font-size: 10.5px; color: #b06a00; background: #fff5e6; border: 1px solid #ffd591; border-radius: 3px; padding: 0 4px; }
+.cf-sel { font-size: 11.5px; border: 1px solid #bcd3ee; border-radius: 4px; padding: 1px 4px; max-width: 230px; }
+.cf-sel.miss { border-color: #dc2626; background: #fff5f5; }
 .cell.code { width: 78px; flex: none; }
 .aname { flex: 1; color: #1a3a60; font-size: 12px; }
 .f7btn { color: #1f5fc4; font-size: 10px; border: 1px solid #1f5fc4; border-radius: 3px; padding: 0 4px; cursor: pointer; }

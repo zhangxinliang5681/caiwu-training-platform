@@ -15,6 +15,9 @@ public interface GradingService {
     /** 维护某任务的标准答案（按科目期末余额）。覆盖式：重设清空旧答案。 */
     void setStandard(Long tenantId, Long taskId, List<StandardLineDto> lines);
 
+    /** 读取某任务已存的标准答案（教师维护页回显；无则返回空列表）。按科目编码升序。 */
+    List<StandardLineDto> getStandard(Long tenantId, Long taskId);
+
     /**
      * 对一次作答判分：拉取该账套期末科目余额，与任务标准答案比对，落库判分结果并返回。
      * 幂等：同一 studentTaskId 重判覆盖旧结果。

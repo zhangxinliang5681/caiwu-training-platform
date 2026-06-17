@@ -145,6 +145,7 @@ class AssistantToolGatewayTest {
         FakeGrading(GradingResultView result) { this.result = result; }
         @Override public GradingResultView getResult(Long studentTaskId) { return result; }
         @Override public void setStandard(Long t, Long taskId, List<StandardLineDto> lines) { throw new UnsupportedOperationException(); }
+        @Override public List<StandardLineDto> getStandard(Long t, Long taskId) { throw new UnsupportedOperationException(); }
         @Override public GradingResultView grade(GradeRequest req) { throw new UnsupportedOperationException(); }
         @Override public GradingResultView review(Long s, int r, Long rid, String c) { throw new UnsupportedOperationException(); }
     }

@@ -5,6 +5,7 @@ import com.finlab.accounting.api.AccountingService;
 import com.finlab.accounting.api.dto.VoucherDto;
 import com.finlab.accounting.api.dto.VoucherEntryDto;
 import com.finlab.accounting.api.event.VoucherPostedEvent;
+import com.finlab.accounting.core.domain.CashFlowTagging;
 import com.finlab.accounting.core.domain.Voucher;
 import com.finlab.accounting.core.infra.*;
 import com.finlab.common.BusinessException;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.List;
 
 /**
  * 核算引擎实现：记账（过账）。
@@ -63,6 +65,16 @@ public class AccountingServiceImpl implements AccountingService {
         if (!new Voucher(dto).isBalanced()) {
             throw new BusinessException("VOUCHER_UNBALANCED", "借贷不平衡，拒绝过账");
         }
+
+        // 2b. 现金流量项目强制标注（红线）：触及现金类科目的分录须指定现金流量项目（内部划转豁免）
+        List<String> untagged = CashFlowTagging.untaggedCashAccounts(dto.entries().stream()
+                .map(e -> new CashFlowTagging.Entry(e.accountCode(), e.cashFlowItemId() != null))
+                .toList());
+        if (!untagged.isEmpty()) {
+            throw new BusinessException("VOUCHER_CASHFLOW_UNTAGGED",
+                    "现金类分录须指定现金流量项目：科目 " + String.join("、", untagged));
+        }
+
         String period = YearMonth.from(dto.voucherDate()).toString(); // yyyy-MM
 
         // 2. 落凭证头

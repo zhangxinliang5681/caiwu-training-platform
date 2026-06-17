@@ -11,6 +11,12 @@
   <artifactId>finlab-tax</artifactId>
 
   <dependencies>
+    <!-- 外围域：只依赖核算引擎公开契约（缴款过账 postVoucher + 现金流量项目目录），不碰 accounting-core/他域 infra（守 ArchUnit）。Money/CurrentContext/BusinessException 经 accounting-api 传递依赖 finlab-common。 -->
     <dependency><groupId>com.finlab</groupId><artifactId>finlab-accounting-api</artifactId></dependency>
+    <!-- 持久化 + Spring（计税任务/明细/作答落库）；DTO JSON -->
+    <dependency><groupId>com.baomidou</groupId><artifactId>mybatis-plus-spring-boot3-starter</artifactId><version>3.5.7</version></dependency>
+    <dependency><groupId>org.springframework</groupId><artifactId>spring-webmvc</artifactId></dependency>
+    <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
   </dependencies>
 </project>

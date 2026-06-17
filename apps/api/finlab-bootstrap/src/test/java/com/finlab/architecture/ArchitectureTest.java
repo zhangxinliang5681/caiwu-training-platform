@@ -25,7 +25,7 @@ class ArchitectureTest {
             .should().dependOnClassesThat()
             .resideInAnyPackage("com.finlab.accounting..", "com.finlab.iam..",
                 "com.finlab.grading..", "com.finlab.tax..",
-                "com.finlab.training..", "com.finlab.teaching..");
+                "com.finlab.training..", "com.finlab.teaching..", "com.finlab.analysis..");
 
     /** 规则2：核算引擎实现不外溢——只有 accounting 包内可依赖 accounting.core。 */
     @ArchTest
@@ -62,4 +62,18 @@ class ArchitectureTest {
         classes().that().resideInAPackage("com.finlab.assistant..")
             .should().onlyHaveDependentClassesThat()
             .resideInAnyPackage("com.finlab.assistant..");
+
+    /** 规则8：tax 是外围域——核心/他域都不得依赖它（只 tax 自身可依赖 tax，缴款过账经 accounting-api 公开接口；bootstrap 仅运行期组装）。 */
+    @ArchTest
+    static final ArchRule tax_is_outermost =
+        classes().that().resideInAPackage("com.finlab.tax..")
+            .should().onlyHaveDependentClassesThat()
+            .resideInAnyPackage("com.finlab.tax..");
+
+    /** 规则9：analysis 是外围域——核心/他域都不得依赖它（只 analysis 自身可依赖 analysis；S8a 仅依赖 finlab-common，bootstrap 仅运行期组装）。 */
+    @ArchTest
+    static final ArchRule analysis_is_outermost =
+        classes().that().resideInAPackage("com.finlab.analysis..")
+            .should().onlyHaveDependentClassesThat()
+            .resideInAnyPackage("com.finlab.analysis..");
 }

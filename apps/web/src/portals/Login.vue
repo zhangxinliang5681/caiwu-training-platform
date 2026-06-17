@@ -41,7 +41,7 @@ const year = 2026
           </div>
         </div>
         <p class="slogan">业财一体 · 全科目会计实训云平台</p>
-        <p class="bench">对标 网中网 · 用友 · 金蝶</p>
+
         <ul class="features">
           <li><span class="dot" />全流程会计核算实训（建账 → 记账 → 报表）</li>
           <li><span class="dot" />辅助核算 · 期末结转 · 三大报表</li>

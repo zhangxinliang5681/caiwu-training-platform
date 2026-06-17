@@ -1,11 +1,14 @@
 package com.finlab.accounting;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.finlab.accounting.api.*;
 import com.finlab.accounting.api.ReportingService.BalanceSheetView;
 import com.finlab.accounting.api.ReportingService.IncomeStatementView;
 import com.finlab.accounting.api.ReportingService.SubsidiaryLedgerView;
 import com.finlab.accounting.api.dto.VoucherDto;
 import com.finlab.accounting.api.dto.VoucherEntryDto;
+import com.finlab.accounting.core.infra.CashFlowItemMapper;
+import com.finlab.accounting.core.infra.CashFlowItemPO;
 import com.finlab.common.BusinessException;
 import com.finlab.common.DebitCredit;
 import com.finlab.common.Money;
@@ -35,6 +38,7 @@ class PeriodServiceIT {
     @Autowired AccountingService accountingService;
     @Autowired PeriodService periodService;
     @Autowired ReportingService reportingService;
+    @Autowired CashFlowItemMapper cfMapper;
 
     private static final String P = "2026-03";
 
@@ -49,8 +53,24 @@ class PeriodServiceIT {
     private void post(long set, int no, VoucherEntryDto... es) {
         accountingService.postVoucher(new VoucherDto(set, "记", no, LocalDate.of(2026, 3, 1), 1, List.of(es)));
     }
-    private VoucherEntryDto d(String code, String amt) { return new VoucherEntryDto("业务", code, Money.of(amt), null); }
-    private VoucherEntryDto c(String code, String amt) { return new VoucherEntryDto("业务", code, null, Money.of(amt)); }
+    private VoucherEntryDto d(String code, String amt) { return new VoucherEntryDto("业务", code, Money.of(amt), null, null, cashCf(code)); }
+    private VoucherEntryDto c(String code, String amt) { return new VoucherEntryDto("业务", code, null, Money.of(amt), null, cashCf(code)); }
+    /** 现金类科目(1001/1002)自动挂现金流量项目(C01)，满足过账强制标注；非现金返回 null。 */
+    private Long cashCf(String code) {
+        if (!"1001".equals(code) && !"1002".equals(code)) return null;
+        return cfMapper.selectOne(Wrappers.<CashFlowItemPO>lambdaQuery().eq(CashFlowItemPO::getCode, "C01")).getId();
+    }
+
+    @Test
+    void 现金类未标注现金流量项目_拒绝过账() {
+        long set = buildActiveSet(39L);
+        // 借 6401 管理费用 / 贷 1002 银行存款（未挂现金流量项目）→ 强制标注拒绝过账
+        BusinessException ex = assertThrows(BusinessException.class, () ->
+                accountingService.postVoucher(new VoucherDto(set, "记", 9, LocalDate.of(2026, 3, 1), 1, List.of(
+                        new VoucherEntryDto("付费", "6401", Money.of("600"), null),
+                        new VoucherEntryDto("付费", "1002", null, Money.of("600"))))));
+        assertEquals("VOUCHER_CASHFLOW_UNTAGGED", ex.getCode());
+    }
 
     @Test
     void 结转损益后损益归零且利润入未分配() {

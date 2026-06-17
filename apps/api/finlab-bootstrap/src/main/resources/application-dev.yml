@@ -10,3 +10,12 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
+  # Redis 连接（本机默认 127.0.0.1:6379）。当前为占位：尚未引入 spring-boot-starter-data-redis、
+  # 也无消费方，故这些属性暂不生效、不影响启动。待「助教并发限流 / 额度分布式计数」落地时启用（见 ADR-008/011）。
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      # password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DB:0}
+      timeout: 3s

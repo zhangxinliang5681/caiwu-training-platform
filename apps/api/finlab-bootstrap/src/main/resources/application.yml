@@ -14,3 +14,16 @@ finlab:
     ttl-minutes: ${FINLAB_JWT_TTL:480}
   # 演示用种子账号统一口令（首启幂等创建 admin/teacher/student）。生产应禁用种子或改口令。
   demo-password: ${FINLAB_DEMO_PASSWORD:finlab123}
+
+  # S10 智能助教（BizClaw）。注意：provider/model/api-key/base-url 不在此配——
+  # 自 S10d 起由管理端「模型配置」界面维护、密文落库、按租户运行时路由（见 ADR-016）。
+  assistant:
+    # ★AES 主密钥：加解密 DB 里存的模型 api-key 密文。本身不入库、随环境走，生产务必覆盖为 32+ 字节随机串。
+    #  不改也能跑（用此 dev 默认），但换机/轮换密钥后将解不开旧密文——故生产固定一个稳定值。
+    crypto-key: ${FINLAB_ASSISTANT_CRYPTO_KEY:dev-only-finlab-assistant-aes-key-change-in-prod}
+    # 生成参数（与具体厂商无关，调优用）
+    max-tokens: ${FINLAB_ASSISTANT_MAX_TOKENS:1024}
+    max-tool-rounds: ${FINLAB_ASSISTANT_MAX_TOOL_ROUNDS:4}
+    # provider/model 仅作"管理端未配任何模型时"的回退默认，正常留空即回退 mock（无需密钥可跑）：
+    # provider: mock
+    # model: mock

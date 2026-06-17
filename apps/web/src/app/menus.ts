@@ -19,6 +19,7 @@ export const PORTALS: Record<Role, { title: string; menu: MenuItem[] }> = {
       { path: '/teacher', title: '工作台', icon: '🏠' },
       { path: '/teacher/tasks', title: '实训任务发布', icon: '📋' },
       { path: '/teacher/cases', title: '题库案例库', icon: '📚' },
+      { path: '/teacher/cost-cases', title: '成本核算出题', icon: '🏭' },
       { path: '/teacher/grading', title: '批改复核', icon: '✅' },
       { path: '/teacher/stats', title: '成绩统计', icon: '📈' },
     ],
@@ -32,6 +33,7 @@ export const PORTALS: Record<Role, { title: string; menu: MenuItem[] }> = {
       { path: '/admin/courses', title: '课程管理', icon: '🎓' },
       { path: '/admin/templates', title: '科目模板/字典', icon: '⚙️' },
       { path: '/admin/logs', title: '操作日志', icon: '📜' },
+      { path: '/admin/assistant', title: '智能助教', icon: '🤖' },
     ],
   },
 }

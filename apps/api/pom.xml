@@ -33,6 +33,7 @@
     <module>finlab-training</module>
     <module>finlab-teaching</module>
     <module>finlab-assistant</module>
+    <module>finlab-analysis</module>
     <module>finlab-bootstrap</module>
   </modules>
 
@@ -47,6 +48,7 @@
       <dependency><groupId>com.finlab</groupId><artifactId>finlab-training</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.finlab</groupId><artifactId>finlab-teaching</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.finlab</groupId><artifactId>finlab-assistant</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.finlab</groupId><artifactId>finlab-analysis</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit-junit5</artifactId><version>${archunit.version}</version><scope>test</scope></dependency>
       <dependency><groupId>io.jsonwebtoken</groupId><artifactId>jjwt-api</artifactId><version>${jjwt.version}</version></dependency>
       <dependency><groupId>io.jsonwebtoken</groupId><artifactId>jjwt-impl</artifactId><version>${jjwt.version}</version><scope>runtime</scope></dependency>

@@ -2,3 +2,4 @@
 export * as accountingApi from './api/accounting'
 export * as catalogApi from './api/catalog'
 export * as cashierApi from './api/cashier'
+export * as costApi from './api/cost'

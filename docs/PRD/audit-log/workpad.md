@@ -1,6 +1,12 @@
 # 操作日志真实化 — workpad（交接续跑凭据）
 
-切片性质：管理端/横切增强（非编号业务切片）｜ 决策：2026-06-16 用户拍板**做成真的** ｜ 状态：⬜ 未开工（下个会话续跑）
+切片性质：管理端/横切增强（非编号业务切片）｜ 决策：2026-06-16 用户拍板**做成真的** ｜ 状态：✅ **已实现**（TASK-022 / ADR-010）
+
+> ✅ 完成（2026-06-16）：V13 建表 + bootstrap `com.finlab.audit`(AuditInterceptor/AuditActions/AuditWebConfig/PO/Mapper/AuditLogView/AuditController) + SecurityConfig `/api/admin/** ROLE_ADMIN` + openapi/SDK + AdminLogs.vue 改真实拉取。
+> 验证（隔离 HEAD worktree，避并发 S10 破坏）：bootstrap 单测+ArchUnit 10/10、AuditLogIT 3/3 真 MySQL、OpenApiExportIT 绿；主树前端 build 绿。
+> 实现取舍 vs 原设计：结果分类落定 **2xx=OK / 5xx=FAIL / 其余4xx(含400业务驳回、403)=DENY**；target MVP 存请求路径；动作映射用 method+path 正则(AuditActions，可单测)。**已知限制**：安全过滤链级 403（如学生 POST 教师端点）不进 Dispatcher→拦截器不捕获；业务级驳回(400)记 DENY。
+> 待办（环境恢复后）：等 S10 会话修复 assistant 编译 → 主树重打 8888 jar(自动跑 V13) → 浏览器/E2E 实跑 AdminLogs；verify.sh 整体复绿。
+
 
 > 背景：当前 `AdminLogs.vue` 是示例版式稿（写死 DEMO_LOGS），**无审计表、无捕获、created_by/updated_by 恒 null**。本任务把它做成真实记录。
 
