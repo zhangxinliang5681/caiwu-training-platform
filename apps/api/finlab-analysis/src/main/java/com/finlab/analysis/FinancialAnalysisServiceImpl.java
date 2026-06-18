@@ -129,6 +129,29 @@ public class FinancialAnalysisServiceImpl implements FinancialAnalysisService {
         return buildSubmitView(std, answer);
     }
 
+    @Override
+    public PrefillView prefillFromBooks(Long accountSetId, String period) {
+        BookFigures f = FinancialDataFromBooks.map(
+                reportingService.trialBalance(accountSetId, period),
+                reportingService.balanceSheet(accountSetId, period),
+                reportingService.incomeStatement(accountSetId, period));
+        return new PrefillView(f.currentAssets(), f.inventory(), f.accountsReceivable(), f.totalAssets(),
+                f.currentLiabilities(), f.totalLiabilities(), f.ownerEquity(), f.revenue(), f.operatingCost(),
+                f.netProfit());
+    }
+
+    @Override
+    public BigDecimal latestAnalysisScore(Long accountSetId, String period) {
+        List<Long> taskIds = taskMapper.selectList(Wrappers.<AnalysisTaskPO>lambdaQuery()
+                        .eq(AnalysisTaskPO::getAccountSetId, accountSetId).eq(AnalysisTaskPO::getPeriod, period))
+                .stream().map(AnalysisTaskPO::getId).toList();
+        if (taskIds.isEmpty()) return null;
+        AnalysisSubmissionPO sub = submissionMapper.selectOne(Wrappers.<AnalysisSubmissionPO>lambdaQuery()
+                .in(AnalysisSubmissionPO::getTaskId, taskIds)
+                .orderByDesc(AnalysisSubmissionPO::getId).last("limit 1"));
+        return sub == null ? null : sub.getScore();
+    }
+
     // ---- 内部 ----
 
     private List<StandardLine> stdOf(AnalysisTaskPO task) {

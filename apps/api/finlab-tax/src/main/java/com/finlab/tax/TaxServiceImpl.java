@@ -232,6 +232,18 @@ public class TaxServiceImpl implements TaxService {
         return new VatSubmitView(grade.score(), grade.earnedWeight(), grade.totalWeight(), lines);
     }
 
+    @Override
+    public BigDecimal latestVatScore(Long accountSetId, String period) {
+        List<Long> taskIds = taskMapper.selectList(Wrappers.<VatTaskPO>lambdaQuery()
+                        .eq(VatTaskPO::getAccountSetId, accountSetId).eq(VatTaskPO::getPeriod, period))
+                .stream().map(VatTaskPO::getId).toList();
+        if (taskIds.isEmpty()) return null;
+        VatSubmissionPO sub = submissionMapper.selectOne(Wrappers.<VatSubmissionPO>lambdaQuery()
+                .in(VatSubmissionPO::getTaskId, taskIds)
+                .orderByDesc(VatSubmissionPO::getId).last("limit 1"));
+        return sub == null ? null : sub.getScore();
+    }
+
     private Map<String, BigDecimal> loadAnswers(Long submissionId) {
         Map<String, BigDecimal> m = new LinkedHashMap<>();
         answerMapper.selectList(Wrappers.<VatSubmissionAnswerPO>lambdaQuery()

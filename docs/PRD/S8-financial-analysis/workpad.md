@@ -36,6 +36,16 @@
 - 锚定算例 priors：上期营收 640000 / 上期净利 100000 / 期初资产 800000 / 期初权益 500000 → 增长率 25.00/20.00/25.00/20.00
 - **剩余 S8a-2 第二轨**：账上取数预填（加 accounting-api 依赖，从 trialBalance/三表归集报表项）。**剩余 S8b**：分行业综合案例（落 finlab-teaching）。
 
+## S8a-2 账上取数（2026-06-17 续做，承 ADR-018）
+- [x] pom 加 finlab-accounting-api（analysis 仍守 analysis_is_outermost，无人依赖、无环）
+- [x] 白盒 FinancialDataFromBooks（按 COA 编码从 trialBalance/三表归集 10 报表项，前缀互斥防重复）+ 单测 3
+- [x] 契约 prefillFromBooks+PrefillView；impl 注入 ReportingService（只读不改账）；REST GET …/prefill
+- [x] 单测 14/14；ArchUnit 9/9；FinancialAnalysisIT 5/5 真库（+账上取数：建账+过两笔无现金凭证→归集校验）
+- [x] 前端 analysis.ts +analysisPrefill；AnalysisWorkspace reactive figures+「账上取数建题」按钮+数据来源徽标；vite build 绿
+- [x] **跨会话修复**：父 POM 加 commons-lang3 3.14.0（解 S9a poi-ooxml 5.3.0 致 bootstrap 上下文 ArrayFill NoClassDefFound 阻塞全 IT）
+- [~] 账上取数 E2E 未单独实跑（需 UI 先建账记账，后端真路径已被 IT 5/5 覆盖、前端按钮 build 验证）
+- **剩余 S8**：S8b 分行业综合案例（落 finlab-teaching 案例库）；VAT 销项/进项账上取数（需 COA 子科目，留专项）。
+
 ## §7 十问复核结论
 1 module-map 需更新：是（新增 finlab-analysis 外围域，建议同步 docs/module-map.md，本次未改——待确认）。2 术语 §8 已补。3 无浅模块。4 无跨模块内部 import（ArchUnit 9/9 守）。5 project-memory 已补红线无新增（判分确定性沿用）。6 ADR-018 已补。7 视觉对齐 S6/S7 工作区壳（绿色系区分财务分析）。8 无 signoff。9 S8a 范围内开放问题全实现。10 无未确认新视觉（沿用既有工作区范式）。
 **整改项**：docs/module-map.md 加 finlab-analysis 边界（依赖方向 analysis→common；S8a-2 起 analysis→accounting-api）——待用户确认后补。

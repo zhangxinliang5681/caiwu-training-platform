@@ -2,9 +2,14 @@ package com.finlab.analysis;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.finlab.accounting.api.AccountSetService;
+import com.finlab.accounting.api.AccountingService;
+import com.finlab.accounting.api.ReportingService;
+import com.finlab.accounting.api.dto.VoucherDto;
+import com.finlab.accounting.api.dto.VoucherEntryDto;
 import com.finlab.analysis.dto.FinancialAnalysisTaskDto;
 import com.finlab.analysis.infra.AnalysisSubmissionMapper;
 import com.finlab.analysis.infra.AnalysisSubmissionPO;
+import com.finlab.common.DebitCredit;
 import com.finlab.common.Money;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +20,9 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.math.BigDecimal;
+import java.time.YearMonth;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -39,6 +46,8 @@ class FinancialAnalysisIT {
     @Autowired AccountSetService accountSetService;
     @Autowired FinancialAnalysisService analysisService;
     @Autowired AnalysisSubmissionMapper submissionMapper;
+    @Autowired AccountingService accountingService;
+    @Autowired ReportingService reportingService;
 
     private static final String P = "2026-06";
 
@@ -122,6 +131,43 @@ class FinancialAnalysisIT {
         var full = analysisService.submit(taskId, new HashMap<>(m), "k-growth-full");
         assertEquals(0, full.score().compareTo(new BigDecimal("100.00")));
         assertEquals(15, full.totalWeight());
+    }
+
+    @Test
+    void 账上取数_从本账套报表归集报表项预填() {
+        // 建商业账套 + 期初（资产 1000000 = 权益 1000000），过两笔不含现金的业务凭证后从账上取数。
+        long set = accountSetService.createAccountSet(300L, 1L, "COMMERCE", P);
+        accountSetService.setOpeningBalance(set, "1002", DebitCredit.DEBIT, Money.of("650000"));   // 银行存款
+        accountSetService.setOpeningBalance(set, "1122", DebitCredit.DEBIT, Money.of("150000"));   // 应收账款
+        accountSetService.setOpeningBalance(set, "1405", DebitCredit.DEBIT, Money.of("200000"));   // 库存商品
+        accountSetService.setOpeningBalance(set, "4001", DebitCredit.CREDIT, Money.of("1000000")); // 实收资本
+        accountSetService.activate(set);
+
+        var date = YearMonth.parse(P).atEndOfMonth();
+        // 赊销（不触现金，免现金流量标注）：借 应收账款 113000 / 贷 主营业务收入 100000 + 应交税费 13000
+        accountingService.postVoucher(new VoucherDto(set, "记", 1, date, 0, List.of(
+                new VoucherEntryDto("赊销商品", "1122", Money.of("113000"), null),
+                new VoucherEntryDto("确认收入", "6001", null, Money.of("100000")),
+                new VoucherEntryDto("销项税额", "2221", null, Money.of("13000")))));
+        // 结转成本：借 主营业务成本 60000 / 贷 库存商品 60000
+        accountingService.postVoucher(new VoucherDto(set, "记", 2, date, 0, List.of(
+                new VoucherEntryDto("结转成本", "6401", Money.of("60000"), null),
+                new VoucherEntryDto("结转成本", "1405", null, Money.of("60000")))));
+
+        var f = analysisService.prefillFromBooks(set, P);
+        // 按编码归集（科目余额表期末）：1002+1122+1405
+        assertEquals(0, f.currentAssets().compareTo(new BigDecimal("1053000")));    // 650000+263000+140000
+        assertEquals(0, f.inventory().compareTo(new BigDecimal("140000")));         // 1405：200000-60000
+        assertEquals(0, f.accountsReceivable().compareTo(new BigDecimal("263000")));// 1122：150000+113000
+        assertEquals(0, f.currentLiabilities().compareTo(new BigDecimal("13000"))); // 2221
+        assertEquals(0, f.operatingCost().compareTo(new BigDecimal("60000")));      // 6401
+        assertEquals(0, f.revenue().compareTo(new BigDecimal("100000")));           // 利润表 6001
+        assertEquals(0, f.netProfit().compareTo(new BigDecimal("40000")));          // 100000-60000
+        // 三表项与核算引擎直接返回一致（透传正确）
+        var bs = reportingService.balanceSheet(set, P);
+        assertEquals(0, f.totalAssets().compareTo(bs.totalAssets().value()));
+        assertEquals(0, f.totalLiabilities().compareTo(bs.totalLiabilities().value()));
+        assertEquals(0, f.ownerEquity().compareTo(bs.totalEquity().value()));
     }
 
     @Test

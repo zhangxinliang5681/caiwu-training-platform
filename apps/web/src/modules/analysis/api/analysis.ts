@@ -42,6 +42,12 @@ export interface AnalysisLineView {
   key: string; expected: number; answer: number | null; weight: number; earned: number; status: string
 }
 export interface AnalysisSubmitView { score: number; earnedWeight: number; totalWeight: number; lines: AnalysisLineView[] }
+/** S8a-2 账上取数归集出的报表项（发展能力对比项需多期，不在账上取数范围）。 */
+export interface PrefillView {
+  currentAssets: number; inventory: number; accountsReceivable: number; totalAssets: number
+  currentLiabilities: number; totalLiabilities: number; ownerEquity: number
+  revenue: number; operatingCost: number; netProfit: number
+}
 
 /** 比率元数据：分类 + 中文名 + 口径公式 + 单位。与后端 FinancialRatio 键对齐。 */
 export interface RatioMeta { key: string; family: string; label: string; formula: string; unit: string }
@@ -79,6 +85,10 @@ export const createAnalysisTask = (setId: number, dto: FinancialAnalysisTaskDto)
 /** 引擎标准答案（逐比率，含单位）——交卷后精讲 / 教师复核。 */
 export const analysisStandardAnswer = (setId: number, taskId: number): Promise<AnalysisResultView> =>
   req(`${root(setId)}/${taskId}/standard-answer`)
+
+/** S8a-2 账上取数：从本账套报表归集报表项预填（只读，不改账）。 */
+export const analysisPrefill = (setId: number, period: string): Promise<PrefillView> =>
+  req(`${root(setId)}/prefill?period=${encodeURIComponent(period)}`)
 
 /** 提交比率作答（键→数值）做确定性逐环节判分。 */
 export const submitAnalysisAnswer = (setId: number, taskId: number, answer: Record<string, number>, idempotencyKey?: string): Promise<AnalysisSubmitView> =>

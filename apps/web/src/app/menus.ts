@@ -20,6 +20,7 @@ export const PORTALS: Record<Role, { title: string; menu: MenuItem[] }> = {
       { path: '/teacher/tasks', title: '实训任务发布', icon: '📋' },
       { path: '/teacher/cases', title: '题库案例库', icon: '📚' },
       { path: '/teacher/cost-cases', title: '成本核算出题', icon: '🏭' },
+      { path: '/teacher/capstone-cases', title: '综合案例出题', icon: '🎓' },
       { path: '/teacher/grading', title: '批改复核', icon: '✅' },
       { path: '/teacher/stats', title: '成绩统计', icon: '📈' },
     ],

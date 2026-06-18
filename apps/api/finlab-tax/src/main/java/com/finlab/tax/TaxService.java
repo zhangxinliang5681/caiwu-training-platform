@@ -35,6 +35,12 @@ public interface TaxService {
      */
     VatPaymentView payTax(Long taskId, String idempotencyKey);
 
+    /**
+     * S8b-2 综合实训联动：读本账套+期间最新一次增值税申报判分得分（只读，不改账），供综合成绩按环节合成。
+     * 该账套该期间未申报则返回 {@code null}（综合分按已完成环节权重归一）。
+     */
+    BigDecimal latestVatScore(Long accountSetId, String period);
+
     /** 标准答案/计税结果视图。taxpayerType=GENERAL/SMALL_SCALE；expectedAnswers 逐环节键→值。 */
     record VatResultView(String taxpayerType, BigDecimal outputVat, BigDecimal inputVat, BigDecimal priorCredit,
                          BigDecimal taxPayable, BigDecimal endingCredit, BigDecimal salesTotal,

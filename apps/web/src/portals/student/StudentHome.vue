@@ -50,6 +50,7 @@ onMounted(load)
       <el-button size="small" type="warning" plain style="float:right;margin-right:8px" @click="router.push('/student/iit')">个人所得税实训</el-button>
       <el-button size="small" type="warning" plain style="float:right;margin-right:8px" @click="router.push('/student/surtax')">附加税费实训</el-button>
       <el-button size="small" type="success" plain style="float:right;margin-right:8px" @click="router.push('/student/analysis')">财务分析实训</el-button>
+      <el-button size="small" plain style="float:right;margin-right:8px;color:#4f46e5;border-color:#c5c9ec" @click="router.push('/student/capstone')">分行业综合实训</el-button>
     </template>
     <el-table :data="rows" stripe>
       <el-table-column prop="title" label="实训任务" min-width="220" />

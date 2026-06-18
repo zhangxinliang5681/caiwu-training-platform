@@ -3,6 +3,7 @@ package com.finlab.analysis.web;
 import com.finlab.analysis.FinancialAnalysisService;
 import com.finlab.analysis.FinancialAnalysisService.AnalysisResultView;
 import com.finlab.analysis.FinancialAnalysisService.AnalysisSubmitView;
+import com.finlab.analysis.FinancialAnalysisService.PrefillView;
 import com.finlab.analysis.dto.FinancialAnalysisTaskDto;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,6 +33,12 @@ public class FinancialAnalysisController {
     @GetMapping("/{taskId}/standard-answer")
     public AnalysisResultView standardAnswer(@PathVariable Long setId, @PathVariable Long taskId) {
         return analysisService.standardAnswer(taskId);
+    }
+
+    /** S8a-2 账上取数：从本账套报表归集报表项预填建题表单（只读）。 */
+    @GetMapping("/prefill")
+    public PrefillView prefill(@PathVariable Long setId, @RequestParam String period) {
+        return analysisService.prefillFromBooks(setId, period);
     }
 
     @PostMapping("/{taskId}/submissions")

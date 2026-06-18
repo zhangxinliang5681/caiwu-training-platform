@@ -30,6 +30,12 @@ public interface FinancialAnalysisService {
      */
     PrefillView prefillFromBooks(Long accountSetId, String period);
 
+    /**
+     * S8b-2 综合实训联动：读本账套+期间最新一次财务分析判分得分（只读），供综合成绩按环节合成。
+     * 该账套该期间未提交则返回 {@code null}（综合分按已完成环节权重归一）。
+     */
+    BigDecimal latestAnalysisScore(Long accountSetId, String period);
+
     /** 账上取数归集出的报表项（10 项），供前端预填建题表单。 */
     record PrefillView(BigDecimal currentAssets, BigDecimal inventory, BigDecimal accountsReceivable,
                        BigDecimal totalAssets, BigDecimal currentLiabilities, BigDecimal totalLiabilities,

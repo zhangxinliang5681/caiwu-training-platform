@@ -39,6 +39,10 @@ const priorItems = [
   ['期初资产总额', 'priorTotalAssets'], ['期初所有者权益', 'priorOwnerEquity'],
 ] as const
 
+// 报表数据（可被账上取数覆盖）；默认取样题。
+const figures = reactive<analysisApi.FinancialAnalysisTaskDto>({ ...SAMPLE })
+const fromBooks = ref(false) // 当前题是否由账上取数带出
+
 const META = analysisApi.RATIO_META
 const keys = META.map(m => m.key)
 const families = ['SOLVENCY', 'PROFITABILITY', 'OPERATING', 'GROWTH'] as const
@@ -82,9 +86,27 @@ async function ensureSetAndTask() {
       setId.value = r!.id!
       session.setContext({ accountSetId: r!.id!, period: period.value })
     }
-    const t = await analysisApi.createAnalysisTask(setId.value!, { ...SAMPLE, period: period.value, mode: mode.value })
+    Object.assign(figures, SAMPLE)
+    fromBooks.value = false
+    const t = await analysisApi.createAnalysisTask(setId.value!, { ...figures, period: period.value, mode: mode.value })
     taskId.value = t.id
     ElMessage.success(`题目已就绪（任务 #${t.id}）`)
+    cur.value = 1
+  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+}
+
+// S8a-2 账上取数建题：从本账套（已记账账簿）自动归集报表项，带出后建题。发展能力对比项需多期，保留样题默认值。
+async function prefillAndTask() {
+  if (!session.accountSetId) { ElMessage.warning('账上取数需先在实训中建账记账（无当前账套）'); return }
+  busy.value = true
+  try {
+    setId.value = session.accountSetId
+    const p = await analysisApi.analysisPrefill(setId.value!, period.value)
+    Object.assign(figures, p) // 覆盖 10 个报表项；发展能力对比项保留样题（多期数据不在账上取数范围）
+    fromBooks.value = true
+    const t = await analysisApi.createAnalysisTask(setId.value!, { ...figures, period: period.value, mode: mode.value })
+    taskId.value = t.id
+    ElMessage.success(`已从账上取数建题（任务 #${t.id}）`)
     cur.value = 1
   } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
 }
@@ -112,9 +134,11 @@ onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId }
       <span class="pill">账套 #{{ setId ?? '—' }}</span>
       <span class="pill">任务 #{{ taskId ?? '—' }}</span>
       <span class="pill" :class="mode === 'EXAM' ? 'exam' : 'practice'">{{ mode === 'EXAM' ? '考核模式' : '练习模式' }}</span>
+      <span v-if="taskId" class="pill">{{ fromBooks ? '账上取数' : '手工录入' }}</span>
       <span class="sp" />
       <span class="pill">进度 {{ progress }}%</span>
       <el-button v-if="!taskId" size="small" type="primary" @click="ensureSetAndTask">示例建题</el-button>
+      <el-button v-if="!taskId" size="small" @click="prefillAndTask">账上取数建题</el-button>
     </div>
 
     <div class="steps">
@@ -133,19 +157,19 @@ onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId }
         <h5>资产负债表（摘）</h5>
         <table class="vt mini">
           <tbody>
-            <tr v-for="[label, k] in balanceSheetItems" :key="k"><td>{{ label }}</td><td class="num">{{ money((SAMPLE as any)[k]) }}</td></tr>
+            <tr v-for="[label, k] in balanceSheetItems" :key="k"><td>{{ label }}</td><td class="num">{{ money((figures as any)[k]) }}</td></tr>
           </tbody>
         </table>
         <h5>利润表（摘）</h5>
         <table class="vt mini">
           <tbody>
-            <tr v-for="[label, k] in incomeItems" :key="k"><td>{{ label }}</td><td class="num">{{ money((SAMPLE as any)[k]) }}</td></tr>
+            <tr v-for="[label, k] in incomeItems" :key="k"><td>{{ label }}</td><td class="num">{{ money((figures as any)[k]) }}</td></tr>
           </tbody>
         </table>
         <h5>发展能力对比项（上期/期初）</h5>
         <table class="vt mini">
           <tbody>
-            <tr v-for="[label, k] in priorItems" :key="k"><td>{{ label }}</td><td class="num">{{ money((SAMPLE as any)[k]) }}</td></tr>
+            <tr v-for="[label, k] in priorItems" :key="k"><td>{{ label }}</td><td class="num">{{ money((figures as any)[k]) }}</td></tr>
           </tbody>
         </table>
       </aside>
