@@ -143,6 +143,50 @@ class CostAccountingTest {
         assertEquals(0, r.carryForwardAmount().value().compareTo(new BigDecimal("51000")), "仅完工批次结转");
     }
 
+    // —— S6h 定额比例法（材料按定额材料、人工/制造费用按定额工时；定额比例 ≠ 约当产量，证明确为定额驱动）——
+    @Test
+    void S6h_定额比例法_材料按定额材料_加工按定额工时_守恒() {
+        // 甲：材料60000/人工18000/制造费用24000=102000；完工800件
+        // 定额材料 完工600/在产200(合计800)→材料 完工 60000×600/800=45000、在产15000
+        // 定额工时 完工900/在产100(合计1000)→人工 18000×900/1000=16200/在产1800；制费 24000×900/1000=21600/在产2400
+        var jia = CostAccounting.CostProduct.quota("甲",
+                new BigDecimal("800"), new BigDecimal("200"),
+                Money.of("60000"), Money.of("18000"), new BigDecimal("1"),
+                new BigDecimal("600"), new BigDecimal("200"),
+                new BigDecimal("900"), new BigDecimal("100"));
+        var c = new CostAccounting.CostCase(List.of(jia), Money.of("24000"), WipValuationMethod.QUOTA_PROPORTION);
+        var r = CostAccounting.compute(c).products().get(0);
+
+        assertEquals(0, r.allocatedOverhead().value().compareTo(new BigDecimal("24000")), "甲分得制造费用");
+        assertEquals(0, r.finishedTotal().value().compareTo(new BigDecimal("82800")), "完工 45000+16200+21600");
+        assertEquals(0, r.wipTotal().value().compareTo(new BigDecimal("19200")), "在产 15000+1800+2400");
+        assertEquals(0, r.unitCost().value().compareTo(new BigDecimal("103.5")), "82800/800");
+        // 守恒：完工+在产=生产费用合计
+        assertEquals(0, r.finishedTotal().add(r.wipTotal()).value().compareTo(new BigDecimal("102000")));
+    }
+
+    @Test
+    void S6h_定额比例法_定额合计为零_全计完工() {
+        var p = CostAccounting.CostProduct.quota("空定额",
+                new BigDecimal("100"), BigDecimal.ZERO,
+                Money.of("5000"), Money.of("3000"), new BigDecimal("1"),
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+        var c = new CostAccounting.CostCase(List.of(p), Money.of("2000"), WipValuationMethod.QUOTA_PROPORTION);
+        var r = CostAccounting.compute(c).products().get(0);
+        assertEquals(0, r.finishedTotal().value().compareTo(new BigDecimal("10000")), "5000+3000+2000 全计完工");
+        assertTrue(r.wipTotal().isZero(), "定额合计为零无在产品");
+    }
+
+    @Test
+    void S6h_定额比例法_负定额拒绝() {
+        var bad = CostAccounting.CostProduct.quota("X",
+                new BigDecimal("10"), new BigDecimal("5"),
+                Money.of("100"), Money.of("0"), new BigDecimal("1"),
+                new BigDecimal("-1"), new BigDecimal("5"), new BigDecimal("8"), new BigDecimal("2"));
+        var c = new CostAccounting.CostCase(List.of(bad), Money.of("0"), WipValuationMethod.QUOTA_PROPORTION);
+        assertThrows(IllegalArgumentException.class, () -> CostAccounting.compute(c));
+    }
+
     @Test
     void 校验_负金额拒绝() {
         var bad = new CostAccounting.CostProduct("X", new BigDecimal("10"), BigDecimal.ZERO,

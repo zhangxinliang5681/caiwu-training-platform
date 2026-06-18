@@ -51,20 +51,42 @@ public final class CostAccounting {
                               BigDecimal completedQuantity, BigDecimal wipQuantity,
                               BigDecimal materialCompletionRate, BigDecimal processingCompletionRate,
                               Money directMaterial, Money directLabor, BigDecimal allocationBase,
-                              Money fixedWipCost, Money priorWipCost) {
-        /** 向后兼容构造：在产品固定成本 + 期初在产品成本默认 0。 */
+                              Money fixedWipCost, Money priorWipCost,
+                              BigDecimal completedQuotaMaterial, BigDecimal wipQuotaMaterial,
+                              BigDecimal completedQuotaHours, BigDecimal wipQuotaHours) {
+        /** 向后兼容构造：在产品固定成本 + 期初在产品成本 + 定额（定额比例法用）默认 0。 */
         public CostProduct(String name, BigDecimal completedQuantity, BigDecimal wipQuantity,
                            BigDecimal materialCompletionRate, BigDecimal processingCompletionRate,
                            Money directMaterial, Money directLabor, BigDecimal allocationBase) {
             this(name, completedQuantity, wipQuantity, materialCompletionRate, processingCompletionRate,
-                    directMaterial, directLabor, allocationBase, Money.ZERO, Money.ZERO);
+                    directMaterial, directLabor, allocationBase, Money.ZERO, Money.ZERO,
+                    BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
         }
-        /** 向后兼容构造：期初在产品成本默认 0（仅分批法跨期累计用）。 */
+        /** 向后兼容构造：期初在产品成本 + 定额默认 0（仅 FIXED_WIP 用 fixedWipCost）。 */
         public CostProduct(String name, BigDecimal completedQuantity, BigDecimal wipQuantity,
                            BigDecimal materialCompletionRate, BigDecimal processingCompletionRate,
                            Money directMaterial, Money directLabor, BigDecimal allocationBase, Money fixedWipCost) {
             this(name, completedQuantity, wipQuantity, materialCompletionRate, processingCompletionRate,
-                    directMaterial, directLabor, allocationBase, fixedWipCost, Money.ZERO);
+                    directMaterial, directLabor, allocationBase, fixedWipCost, Money.ZERO,
+                    BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+        }
+        /** 向后兼容构造：定额默认 0（分批法跨期累计用 priorWipCost）。 */
+        public CostProduct(String name, BigDecimal completedQuantity, BigDecimal wipQuantity,
+                           BigDecimal materialCompletionRate, BigDecimal processingCompletionRate,
+                           Money directMaterial, Money directLabor, BigDecimal allocationBase,
+                           Money fixedWipCost, Money priorWipCost) {
+            this(name, completedQuantity, wipQuantity, materialCompletionRate, processingCompletionRate,
+                    directMaterial, directLabor, allocationBase, fixedWipCost, priorWipCost,
+                    BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+        }
+        /** 定额比例法构造：基础参数 + 完工/在产品的定额材料与定额工时（其余固定/期初成本默认 0）。 */
+        public static CostProduct quota(String name, BigDecimal completedQuantity, BigDecimal wipQuantity,
+                                        Money directMaterial, Money directLabor, BigDecimal allocationBase,
+                                        BigDecimal completedQuotaMaterial, BigDecimal wipQuotaMaterial,
+                                        BigDecimal completedQuotaHours, BigDecimal wipQuotaHours) {
+            return new CostProduct(name, completedQuantity, wipQuantity, BigDecimal.ZERO, BigDecimal.ZERO,
+                    directMaterial, directLabor, allocationBase, Money.ZERO, Money.ZERO,
+                    completedQuotaMaterial, wipQuotaMaterial, completedQuotaHours, wipQuotaHours);
         }
     }
 
@@ -176,7 +198,32 @@ public final class CostAccounting {
                     allFinished(CostItem.DIRECT_LABOR, lab),                            // 加工费全计完工
                     allFinished(CostItem.MANUFACTURING_OVERHEAD, overhead));
             case FIXED_WIP -> fixedWipSplit(mat, lab, overhead, p.fixedWipCost());
+            case QUOTA_PROPORTION -> List.of(
+                    splitQuota(CostItem.DIRECT_MATERIAL, mat, p.completedQuotaMaterial(), p.wipQuotaMaterial()), // 材料按定额材料
+                    splitQuota(CostItem.DIRECT_LABOR, lab, p.completedQuotaHours(), p.wipQuotaHours()),           // 人工按定额工时
+                    splitQuota(CostItem.MANUFACTURING_OVERHEAD, overhead, p.completedQuotaHours(), p.wipQuotaHours())); // 制造费用按定额工时
         };
+    }
+
+    /**
+     * 定额比例法：按定额（材料用定额材料消耗、加工费用用定额工时）在完工与在产品间分配。
+     * 完工分得 = 项目费用 × 完工定额 ÷ (完工定额 + 在产品定额)，在产品 = 项目费用 − 完工（倒挤守恒）。
+     * 定额合计为 0 时全部归完工，避免除零。
+     */
+    private static ItemSplit splitQuota(CostItem item, Money itemTotal,
+                                        BigDecimal finishedQuota, BigDecimal wipQuota) {
+        BigDecimal totalQuota = finishedQuota.add(wipQuota);
+        Money finished, wip;
+        if (totalQuota.signum() == 0) {
+            finished = itemTotal;
+            wip = Money.ZERO;
+        } else {
+            BigDecimal f = itemTotal.value().multiply(finishedQuota)
+                    .divide(totalQuota, 2, RoundingMode.HALF_UP);
+            finished = new Money(f);
+            wip = itemTotal.subtract(finished);
+        }
+        return new ItemSplit(item, itemTotal, finished, wip);
     }
 
     /** 整项计入完工，在产品 0。 */
@@ -251,6 +298,10 @@ public final class CostAccounting {
                 throw new IllegalArgumentException("在产品固定成本不能为负");
             if (p.priorWipCost() != null && p.priorWipCost().isNegative())
                 throw new IllegalArgumentException("期初在产品成本不能为负");
+            requireNonNeg(p.completedQuotaMaterial(), "完工定额材料");
+            requireNonNeg(p.wipQuotaMaterial(), "在产品定额材料");
+            requireNonNeg(p.completedQuotaHours(), "完工定额工时");
+            requireNonNeg(p.wipQuotaHours(), "在产品定额工时");
             totalBase = totalBase.add(p.allocationBase());
         }
         if (!c.totalOverhead().isZero() && totalBase.signum() == 0)
