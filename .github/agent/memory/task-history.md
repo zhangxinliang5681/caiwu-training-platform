@@ -6,6 +6,14 @@
 
 ## 任务记录
 
+### [TASK-059] S6h 成本结转两法 动工——白盒域引擎 + 单测（定额比例法 / 平行结转分步法）
+- **日期**：2026-06-18 ｜ **类型**：feat（留白排期 P1 动工）｜ 用户「直接动工」（跳过完整 grill-me，设计假设记 workpad）
+- **范围**：补 S6 留的两法——①**定额比例法**（完工/在产品划分新方法，挂 `WipValuationMethod`）；②**平行结转分步法**（分步法新方法，挂 `StepCosting`）。本次只做**步7 域核心 TDD**（白盒引擎+单测），plumbing 留后续。
+- **实现**：①`WipValuationMethod` +`QUOTA_PROPORTION`（accounting-api）。②`CostAccounting.CostProduct` +4 定额字段（完工/在产品的定额材料、定额工时；**向后兼容构造保旧调用**，service/旧测不破）+`quota(...)`工厂；`splitProduct` +QUOTA_PROPORTION 案例 +`splitQuota`（材料按定额材料、人工/制造费用按定额工时；完工=费用×完工定额÷定额合计，在产=余额倒挤守恒，定额合计0全归完工）+校验。**判分零改**——经 CostResult 自动流过 CostAccountingGrading。③`StepCosting` +`parallelCarryForward`+`ParallelStep/ParallelStepResult/ParallelResult`+`shareToFinished`（本步份额=费用×产成品产量÷(产成品产量+广义在产品约当)，两层约当：材料层一次投入按数量/加工层按完工度折算，平行汇总产成品成本）+校验。
+- **变更文件**：`WipValuationMethod.java`、`CostAccounting.java`、`StepCosting.java`、`CostAccountingTest.java`(+3)、`StepCostingTest.java`(+3)、`docs/PRD/S6h-cost-carry-methods/workpad.md`、CLAUDE.md §12.1/project-memory(S6h→🔵)。commit `20bb888`（本地 main）。
+- **测试**：CostAccountingTest 11(8+3)/StepCostingTest 6(3+3)，**手算锚定数全中**（定额比例法：完工82800/在产19200/单价103.5；平行结转：车间一份额35909.09/产成品44480.52/单价444.81）；`mvn -o -pl finlab-accounting-core -am test` **全 47 单测绿、无回归、向后兼容**。
+- **剩余（workpad 步5/6/7剩余/4/9/10/11/12）**：OpenAPI DTO 加定额字段+平行结转入参；**Flyway V33**（cost_product 加定额列 + 平行结转步骤存储）；服务层透传+平行结转法建题/算标答/**判分映射**（ParallelResult→判分键，承隔离连环错）+结转走凭证引擎；前端 CostWorkspace 方法下拉两法+输入区；Playwright E2E（隔离实例）；§7 复核。**未 push**。
+
 ### [TASK-058] IDE「问题」面板重复告警排查 + Spring Boot 3.2.5→3.5.11 升级（ADR-027）
 - **日期**：2026-06-18 ｜ **类型**：chore（依赖升级）+ fix（编辑器噪音）｜ 用户「软件问题输出好多都是相同的问题，排查一下」→ 选「真升级版本」
 - **排查结论**：91 条问题≈三类配置驱动噪音，非 91 个独立 bug：①**Spring Boot EOL 告警 ×~30**（`BOOT_VERSION_VALIDATION_CODE`，每 pom 重复 3 条，根因父 POM 一处 SB 3.2.5 EOL）；②**Null type safety ×~40+**（`.vscode/settings.json` `java.compile.nullAnalysis.mode=automatic` 开了 JDT 空注解分析，项目未统一 @NonNull→库调用全报 unchecked conversion，**仅编辑器、不影响构建**）；③**tsconfig baseUrl 弃用 ×1**（TS7.0）。另有少量真问题（AccountingServiceImpl:159 可能空指针 / CostAccountingController/AssistantServiceImpl 未用 import / CashierWorkspace 3 处 TS6133 未用变量=S11 WIP 他会话）。
