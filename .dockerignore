@@ -1,0 +1,12 @@
+# Docker 构建上下文裁剪（S9e）：排除本地产物/依赖，避免 COPY . . 拷入巨大/陈旧目录，加速且防污染。
+**/node_modules
+**/target
+**/dist
+.git
+.idea
+.vscode
+_reference
+**/*.log
+# 隔离实例临时产物（S8a/S10d 范式遗留，勿入镜像）
+apps/web/vite.*.config.ts
+apps/web/playwright.*.config.ts

@@ -19,6 +19,9 @@ public class TrainingTaskPO {
     private String mode;
     private String source;
     private String status;
+    private LocalDateTime openAt;          // S9b-2 任务开放时间（null=立即开放）
+    private LocalDateTime closeAt;         // S9b-2 任务截止时间（null=不截止）
+    private Integer durationMinutes;       // S9b-2 考核时长分钟（仅 EXAM；null=前端默认）
     private LocalDateTime createdAt;
 
     public Long getId() { return id; }
@@ -39,6 +42,12 @@ public class TrainingTaskPO {
     public void setSource(String source) { this.source = source; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public LocalDateTime getOpenAt() { return openAt; }
+    public void setOpenAt(LocalDateTime openAt) { this.openAt = openAt; }
+    public LocalDateTime getCloseAt() { return closeAt; }
+    public void setCloseAt(LocalDateTime closeAt) { this.closeAt = closeAt; }
+    public Integer getDurationMinutes() { return durationMinutes; }
+    public void setDurationMinutes(Integer durationMinutes) { this.durationMinutes = durationMinutes; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

@@ -53,6 +53,9 @@ public class TrainingServiceImpl implements TrainingService {
         t.setMode(req.mode() == null ? "PRACTICE" : req.mode());
         t.setSource("TEACHER");
         t.setStatus("PUBLISHED");
+        t.setOpenAt(req.openAt());                 // S9b-2 任务时间窗口（均可空=无约束）
+        t.setCloseAt(req.closeAt());
+        t.setDurationMinutes(req.durationMinutes());
         t.setCreatedAt(LocalDateTime.now());
         taskMapper.insert(t);
         return t.getId();
@@ -80,7 +83,8 @@ public class TrainingServiceImpl implements TrainingService {
                     t.getTitle(), t.getIndustry(), t.getMode(), t.getPeriod(),
                     st != null ? st.getStatus() : "NOT_STARTED",
                     st != null ? st.getAccountSetId() : null,
-                    st != null ? st.getScore() : null);
+                    st != null ? st.getScore() : null,
+                    t.getDurationMinutes());
         }).toList();
     }
 
@@ -93,7 +97,15 @@ public class TrainingServiceImpl implements TrainingService {
         StudentTaskPO st = studentTaskMapper.selectOne(Wrappers.<StudentTaskPO>lambdaQuery()
                 .eq(StudentTaskPO::getTaskId, taskId).eq(StudentTaskPO::getStudentId, studentId));
         if (st != null && st.getAccountSetId() != null) {
-            return st.getAccountSetId(); // 续做：返回已建账套
+            return st.getAccountSetId(); // 续做：返回已建账套（已开始者不再受窗口约束，避免开考后到点无法续做）
+        }
+        // S9b-2 任务时间窗口（防作弊）：仅在「首次开始」时强制——开放前/截止后不得开始作答
+        LocalDateTime now = LocalDateTime.now();
+        if (task.getOpenAt() != null && now.isBefore(task.getOpenAt())) {
+            throw new BusinessException("TASK_NOT_OPEN", "任务尚未开放，开放时间：" + task.getOpenAt());
+        }
+        if (task.getCloseAt() != null && now.isAfter(task.getCloseAt())) {
+            throw new BusinessException("TASK_CLOSED", "任务已截止，截止时间：" + task.getCloseAt());
         }
         Long setId = accountSetService.createAccountSet(studentId, taskId, task.getIndustry(), task.getPeriod());
         if (st == null) {
@@ -126,6 +138,12 @@ public class TrainingServiceImpl implements TrainingService {
         TrainingTaskPO task = taskMapper.selectById(taskId);
         if (task == null) throw new BusinessException("TASK_NOT_FOUND", "实训任务不存在：" + taskId);
 
+        // 防作弊红线（S9b/ADR-020）：考核模式提交后锁定，禁止重复提交（练习模式允许订正重交）
+        boolean exam = "EXAM".equals(task.getMode());
+        if (exam && ("SUBMITTED".equals(st.getStatus()) || "GRADED".equals(st.getStatus()))) {
+            throw new BusinessException("EXAM_TASK_LOCKED", "考核已提交，不可重复提交：task=" + taskId);
+        }
+
         st.setStatus("SUBMITTED");
         st.setSubmittedAt(LocalDateTime.now());
         studentTaskMapper.updateById(st);
@@ -138,6 +156,9 @@ public class TrainingServiceImpl implements TrainingService {
         st.setScore(result.score());
         st.setStatus("GRADED");
         studentTaskMapper.updateById(st);
+
+        // 考核交卷后锁定账套（防交卷后看判分结论再改凭证刷分）；练习模式不锁，留订正重做
+        if (exam) accountSetService.lock(st.getAccountSetId());
         return result;
     }
 
@@ -164,5 +185,22 @@ public class TrainingServiceImpl implements TrainingService {
         st.setScore(result.score());
         studentTaskMapper.updateById(st);
         return result;
+    }
+
+    @Override
+    public List<TrainingService.ExpiredExam> findExpiredExamAnswers() {
+        LocalDateTime now = LocalDateTime.now();
+        List<StudentTaskPO> inProgress = studentTaskMapper.selectList(
+                Wrappers.<StudentTaskPO>lambdaQuery().eq(StudentTaskPO::getStatus, "IN_PROGRESS"));
+        List<TrainingService.ExpiredExam> expired = new java.util.ArrayList<>();
+        for (StudentTaskPO st : inProgress) {
+            if (st.getStartedAt() == null) continue;
+            TrainingTaskPO task = taskMapper.selectById(st.getTaskId());
+            if (task == null || !"EXAM".equals(task.getMode()) || task.getDurationMinutes() == null) continue;
+            if (now.isAfter(st.getStartedAt().plusMinutes(task.getDurationMinutes()))) {
+                expired.add(new TrainingService.ExpiredExam(st.getTaskId(), st.getStudentId(), st.getTenantId()));
+            }
+        }
+        return expired;
     }
 }

@@ -155,4 +155,14 @@ public class AccountSetServiceImpl implements AccountSetService {
         set.setStatus("ACTIVE");
         accountSetMapper.updateById(set);
     }
+
+    @Override
+    @Transactional
+    public void lock(Long accountSetId) {
+        AccountSetPO set = accountSetMapper.selectById(accountSetId);
+        if (set == null) throw new BusinessException("ACCOUNT_SET_NOT_FOUND", "账套不存在：" + accountSetId);
+        if ("LOCKED".equals(set.getStatus())) return;  // 幂等：已锁定直接返回
+        set.setStatus("LOCKED");
+        accountSetMapper.updateById(set);
+    }
 }

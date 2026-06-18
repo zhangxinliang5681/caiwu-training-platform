@@ -229,6 +229,32 @@ public class CostAccountingServiceImpl implements CostAccountingService {
         return new CarryForwardView(voucherId, amount, false);
     }
 
+    @Override
+    public BigDecimal latestCostScore(Long accountSetId, String period) {
+        List<Long> taskIds = taskMapper.selectList(Wrappers.<CostTaskPO>lambdaQuery()
+                        .eq(CostTaskPO::getAccountSetId, accountSetId).eq(CostTaskPO::getPeriod, period))
+                .stream().map(CostTaskPO::getId).toList();
+        if (taskIds.isEmpty()) return null;
+        CostSubmissionPO sub = submissionMapper.selectOne(Wrappers.<CostSubmissionPO>lambdaQuery()
+                .in(CostSubmissionPO::getTaskId, taskIds)
+                .orderByDesc(CostSubmissionPO::getId).last("limit 1"));
+        return sub == null ? null : sub.getScore();
+    }
+
+    @Override
+    public CostTaskView getCostTask(Long taskId) {
+        CostTaskPO task = requireTask(taskId);
+        List<CostProductView> products = new ArrayList<>();
+        productMapper.selectList(Wrappers.<CostTaskProductPO>lambdaQuery()
+                        .eq(CostTaskProductPO::getTaskId, taskId)
+                        .orderByAsc(CostTaskProductPO::getSeq).orderByAsc(CostTaskProductPO::getId))
+                .forEach(p -> products.add(new CostProductView(p.getName(), p.getCompletedQuantity(), p.getWipQuantity(),
+                        p.getMaterialCompletionRate(), p.getProcessingCompletionRate(), p.getDirectMaterial(),
+                        p.getDirectLabor(), p.getLaborHours(), p.getMachineHours(), p.getFixedWipCost(), p.getPriorWipCost())));
+        return new CostTaskView(task.getPeriod(), task.getTitle(), task.getMethod(), task.getMode(),
+                task.getAllocationBasis(), task.getWipMethod(), task.getTotalOverhead(), products);
+    }
+
     // —— S6c 辅助生产费用分配 ——
 
     @Override

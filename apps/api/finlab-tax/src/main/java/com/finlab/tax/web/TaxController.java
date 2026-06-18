@@ -5,6 +5,7 @@ import com.finlab.tax.TaxService;
 import com.finlab.tax.TaxService.VatPaymentView;
 import com.finlab.tax.TaxService.VatResultView;
 import com.finlab.tax.TaxService.VatSubmitView;
+import com.finlab.tax.TaxService.VatTaskView;
 import com.finlab.tax.dto.VatTaskDto;
 import org.springframework.web.bind.annotation.*;
 
@@ -37,6 +38,12 @@ public class TaxController {
     @GetMapping("/{taskId}/standard-answer")
     public VatResultView standardAnswer(@PathVariable Long setId, @PathVariable Long taskId) {
         return taxService.standardAnswer(taskId);
+    }
+
+    /** S11 教学组织：读任务底稿（业务资料，不含答案），供被指派学生在工作区作答。 */
+    @GetMapping("/{taskId}")
+    public VatTaskView getTask(@PathVariable Long setId, @PathVariable Long taskId) {
+        return taxService.getVatTask(taskId);
     }
 
     /** 学生提交申报作答（键→数值）做确定性逐环节判分。 */

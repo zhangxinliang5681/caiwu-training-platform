@@ -30,5 +30,3 @@ export const api = createClient<paths>({
   baseUrl: import.meta.env.VITE_API_BASE ?? '',
 })
 api.use(authMiddleware)
-
-export const USE_MSW = import.meta.env.VITE_USE_MSW === 'true'

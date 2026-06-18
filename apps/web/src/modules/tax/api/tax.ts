@@ -81,6 +81,14 @@ export const submitVatAnswer = (setId: number, taskId: number, answer: Record<st
 export const payVatTax = (setId: number, taskId: number, idempotencyKey?: string): Promise<VatPaymentView> =>
   req(`${root(setId)}/${taskId}/payment`, 'POST', undefined, idempotencyKey)
 
+/** S11 教学组织：增值税任务底稿（业务资料，不含答案），供被指派学生在工作区作答。 */
+export interface VatTaskView {
+  period: string; title: string; taxpayerType: string; mode: string
+  sales: VatSalesLineDto[]; inputs: VatInputLineDto[]; priorCredit: number
+}
+export const getVatTask = (setId: number, taskId: number): Promise<VatTaskView> =>
+  req(`${root(setId)}/${taskId}`)
+
 // ===== S7c 企业所得税（CIT） =====
 
 export interface CitTaskDto {

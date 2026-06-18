@@ -233,6 +233,23 @@ public class TaxServiceImpl implements TaxService {
     }
 
     @Override
+    public VatTaskView getVatTask(Long taskId) {
+        VatTaskPO task = requireTask(taskId);
+        List<SalesLineView> sales = new ArrayList<>();
+        salesMapper.selectList(Wrappers.<VatTaskSalesPO>lambdaQuery()
+                        .eq(VatTaskSalesPO::getTaskId, taskId)
+                        .orderByAsc(VatTaskSalesPO::getSeq).orderByAsc(VatTaskSalesPO::getId))
+                .forEach(s -> sales.add(new SalesLineView(s.getName(), s.getExclAmount(), s.getRate())));
+        List<InputLineView> inputs = new ArrayList<>();
+        inputMapper.selectList(Wrappers.<VatTaskInputPO>lambdaQuery()
+                        .eq(VatTaskInputPO::getTaskId, taskId)
+                        .orderByAsc(VatTaskInputPO::getSeq).orderByAsc(VatTaskInputPO::getId))
+                .forEach(in -> inputs.add(new InputLineView(in.getName(), in.getDeductibleVat())));
+        return new VatTaskView(task.getPeriod(), task.getTitle(), task.getTaxpayerType(), task.getMode(),
+                sales, inputs, task.getPriorCredit());
+    }
+
+    @Override
     public BigDecimal latestVatScore(Long accountSetId, String period) {
         List<Long> taskIds = taskMapper.selectList(Wrappers.<VatTaskPO>lambdaQuery()
                         .eq(VatTaskPO::getAccountSetId, accountSetId).eq(VatTaskPO::getPeriod, period))

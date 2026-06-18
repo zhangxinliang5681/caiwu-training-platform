@@ -138,6 +138,7 @@ class AssistantToolGatewayTest {
         @Override public void setOpeningBalance(Long a, String c, DebitCredit d, Money m) { throw new UnsupportedOperationException(); }
         @Override public boolean isOpeningBalanced(Long a) { throw new UnsupportedOperationException(); }
         @Override public void activate(Long a) { throw new UnsupportedOperationException(); }
+        @Override public void lock(Long a) { throw new UnsupportedOperationException(); }
     }
 
     static final class FakeGrading implements GradingService {

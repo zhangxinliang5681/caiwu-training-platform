@@ -9,6 +9,7 @@ export const PORTALS: Record<Role, { title: string; menu: MenuItem[] }> = {
     menu: [
       { path: '/student', title: '工作台', icon: '🏠' },
       { path: '/student/workspace', title: '实训工作区', icon: '🧾' },
+      { path: '/student/assignments', title: '我的作业', icon: '📌' },
       { path: '/student/scores', title: '我的成绩', icon: '📊' },
       { path: '/student/mistakes', title: '错题本', icon: '❗' },
     ],
@@ -21,6 +22,7 @@ export const PORTALS: Record<Role, { title: string; menu: MenuItem[] }> = {
       { path: '/teacher/cases', title: '题库案例库', icon: '📚' },
       { path: '/teacher/cost-cases', title: '成本核算出题', icon: '🏭' },
       { path: '/teacher/capstone-cases', title: '综合案例出题', icon: '🎓' },
+      { path: '/teacher/assignments', title: '域作业发布', icon: '📌' },
       { path: '/teacher/grading', title: '批改复核', icon: '✅' },
       { path: '/teacher/stats', title: '成绩统计', icon: '📈' },
     ],

@@ -50,3 +50,22 @@ export async function reconcile(setId: number, period: string) {
   if (error) throw error
   return data
 }
+
+/** S11-3 对账判分（裸 fetch，端点未纳入生成 SDK；需先设标准答案，域作业由编排器设）。 */
+export interface ReconSubmitView {
+  score: number; earnedWeight: number; totalWeight: number
+  lines: { key: string; weight: number; earned: number; status: string; message: string }[]
+}
+export async function gradeReconciliation(setId: number, period: string, idempotencyKey?: string): Promise<ReconSubmitView> {
+  const SESSION_KEY = 'finlab_session'
+  const BASE = import.meta.env.VITE_API_BASE ?? ''
+  let token: string | null = null
+  try { token = JSON.parse(localStorage.getItem(SESSION_KEY) || '{}').token ?? null } catch { /* ignore */ }
+  const headers: Record<string, string> = {}
+  if (token) headers['Authorization'] = `Bearer ${token}`
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey
+  const res = await fetch(`${BASE}/api/account-sets/${setId}/reconciliation/grade?period=${encodeURIComponent(period)}`, { method: 'POST', headers })
+  const data = await res.json().catch(() => null)
+  if (!res.ok) throw new Error(data?.message || data?.code || `对账判分失败(${res.status})`)
+  return data
+}

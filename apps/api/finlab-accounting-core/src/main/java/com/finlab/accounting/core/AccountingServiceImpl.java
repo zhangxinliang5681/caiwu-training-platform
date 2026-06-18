@@ -60,6 +60,8 @@ public class AccountingServiceImpl implements AccountingService {
         AccountSetPO set = accountSetMapper.selectById(dto.accountSetId());
         if (set == null) throw new BusinessException("ACCOUNT_SET_NOT_FOUND", "账套不存在：" + dto.accountSetId());
         if ("CLOSED".equals(set.getStatus())) throw new BusinessException("PERIOD_CLOSED", "期间已结账，禁止记账");
+        // 防作弊红线（S9b/ADR-020）：考核提交后账套锁定，拒绝任何记账（含反记账/红冲），防交卷后改凭证刷分
+        if ("LOCKED".equals(set.getStatus())) throw new BusinessException("EXAM_TASK_LOCKED", "考核已提交，账套锁定，禁止记账");
 
         // 2. 借贷平衡校验（红线）
         if (!new Voucher(dto).isBalanced()) {

@@ -2,11 +2,15 @@
 // 对应客户确认 demo: docs/customer-demos/S5-cashier-v20260616.html
 // ★出纳实训工作区（S5a）：收付录入 → 出纳日记账(三栏+账账核对) → 银行对账(勾对/未达四分类/余额调节表)。
 import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { accountingApi, cashierApi } from '@/modules/accounting'
 
 const session = useSessionStore()
+const route = useRoute()
+const assigned = ref(false)   // S11 指派模式：教师指派的出纳作业（账套数据由编排器预置，学生对账+提交判分）
+const reconResult = ref<cashierApi.ReconSubmitView | null>(null)
 const setId = ref<number | null>(session.accountSetId)
 const period = ref(session.period || '2026-06')
 const mode = ref<'PRACTICE' | 'EXAM'>(session.trainingMode)
@@ -116,7 +120,22 @@ async function doReconcile() {
   } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
 }
 
-onMounted(reloadJournals)
+// S11 指派模式：提交对账判分（按学生数据 vs 标准答案确定性比对，需先对账）。
+async function doGrade() {
+  if (!setId.value) { ElMessage.warning('请先建账激活'); return }
+  busy.value = true
+  try {
+    reconResult.value = await cashierApi.gradeReconciliation(setId.value, period.value, crypto.randomUUID())
+    ElMessage.success(`对账判分完成：${money(reconResult.value.score)} 分`)
+  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+}
+
+onMounted(async () => {
+  // S11 指派模式：带 setId 进入 → 账套数据由编排器预置，直接对账+判分。
+  const sid = Number(route.query.setId)
+  if (sid) { setId.value = sid; assigned.value = true; session.setContext({ accountSetId: sid }) }
+  await reloadJournals()
+})
 </script>
 
 <template>
@@ -127,6 +146,7 @@ onMounted(reloadJournals)
       <span class="pill">账套 #{{ setId ?? '—' }}</span>
       <span class="pill">岗位 出纳 CASHIER</span>
       <span class="pill" :class="mode === 'EXAM' ? 'exam' : 'practice'">{{ mode === 'EXAM' ? '考核模式' : '练习模式' }}</span>
+      <span v-if="assigned" class="pill" style="background:#fde68a;color:#92400e;border:none">指派作业</span>
       <span class="sp" />
       <span class="pill">进度 {{ progress }}%</span>
       <el-button v-if="!setId" size="small" type="primary" @click="ensureSet">示例建账并激活</el-button>
@@ -222,7 +242,9 @@ onMounted(reloadJournals)
 
           <div class="op-foot">
             <el-button type="primary" size="small" :disabled="!setId" @click="doReconcile">银行对账 · 编余额调节表</el-button>
+            <el-button v-if="assigned" size="small" :disabled="!recon" @click="doGrade">提交对账判分</el-button>
             <span v-if="recon" class="legend">未达账项 {{ recon.outstanding.length }} 笔 · 企业方期末 {{ money(recon.companyBalance) }} / 银行方期末 {{ money(recon.bankBalance) }}</span>
+            <span v-if="reconResult" class="legend">判分 <b style="color:#155e4b">{{ money(reconResult.score) }}</b> / 100（{{ reconResult.earnedWeight }}/{{ reconResult.totalWeight }} 权重）</span>
           </div>
 
           <div v-if="recon" class="recon">

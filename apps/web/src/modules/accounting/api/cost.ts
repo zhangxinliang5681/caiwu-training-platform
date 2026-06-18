@@ -84,6 +84,10 @@ export const createCostTask = (setId: number, dto: CostTaskDto): Promise<{ id: n
 export const costStandardAnswer = (setId: number, taskId: number): Promise<CostResultView> =>
   req(`${root(setId)}/${taskId}/standard-answer`)
 
+/** S11 教学组织：读成本任务底稿（业务资料，不含答案），供被指派学生作答。 */
+export const getCostTask = (setId: number, taskId: number): Promise<CostTaskDto> =>
+  req(`${root(setId)}/${taskId}`)
+
 /** 提交作答（键→数值）做确定性逐环节判分。 */
 export const submitCostAnswer = (setId: number, taskId: number, answer: Record<string, number>, idempotencyKey?: string): Promise<CostSubmitView> =>
   req(`${root(setId)}/${taskId}/submissions`, 'POST', answer, idempotencyKey)

@@ -41,6 +41,15 @@ public interface TaxService {
      */
     BigDecimal latestVatScore(Long accountSetId, String period);
 
+    /** S11 教学组织：读增值税任务底稿（纳税人类型 + 销项/进项明细 + 上期留抵），供被指派学生在工作区看业务资料作答（不含标准答案）。 */
+    VatTaskView getVatTask(Long taskId);
+
+    /** 增值税任务底稿视图（业务资料，不含答案）。 */
+    record VatTaskView(String period, String title, String taxpayerType, String mode,
+                       List<SalesLineView> sales, List<InputLineView> inputs, BigDecimal priorCredit) {}
+    record SalesLineView(String name, BigDecimal exclAmount, BigDecimal rate) {}
+    record InputLineView(String name, BigDecimal deductibleVat) {}
+
     /** 标准答案/计税结果视图。taxpayerType=GENERAL/SMALL_SCALE；expectedAnswers 逐环节键→值。 */
     record VatResultView(String taxpayerType, BigDecimal outputVat, BigDecimal inputVat, BigDecimal priorCredit,
                          BigDecimal taxPayable, BigDecimal endingCredit, BigDecimal salesTotal,

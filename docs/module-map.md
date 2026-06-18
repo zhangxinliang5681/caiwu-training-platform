@@ -18,7 +18,7 @@
 | `finlab-tax` | 纳税申报计税（增/所/个）、申报缴款 | tax 公开接口 | 取数走 accounting-api |
 | `finlab-training` | 实训任务/案例库/账套实例/作答提交 | training 公开接口 | 不含判分逻辑（调 grading） |
 | `finlab-teaching` | 教师端：发布/题库/进度/复核改分/统计 | teaching 公开接口 | — |
-| `finlab-analysis` | 财务分析实训（S8a）：财务报表比率分析 + 确定性逐比率判分 | analysis 公开接口 + DTO | 外围域；S8a 仅依赖 common（账上取数 S8a-2 起依赖 accounting-api） |
+| `finlab-analysis` | 财务分析实训（S8a/S8a-2）：财务报表比率分析（四大类 15 比率）+ 确定性逐比率判分 + 账上取数预填 | analysis 公开接口 + DTO | 外围域；S8a 仅依赖 common，S8a-2 账上取数 +accounting-api（只读 ReportingService） |
 | `finlab-bootstrap` | ★唯一可执行(Spring Boot)：组装全部、Spring 注入 core 实现、Flyway、配置、ArchUnit 测试 | —（不被任何模块依赖） | 不写业务逻辑 |
 
 ---
@@ -49,7 +49,7 @@
 - `tax → accounting-api, common`
 - `training → accounting-api, grading, common`
 - `teaching → training, grading, common`
-- `analysis → common`（S8a；外围域 analysis_is_outermost，S8a-2 起加 `→ accounting-api`）
+- `analysis → common, accounting-api`（S8a 仅 common；**S8a-2 账上取数加 accounting-api** 只读 ReportingService；外围域 analysis_is_outermost）
 - `bootstrap → 全部`
 
 ---
@@ -97,7 +97,7 @@
 | S5 出纳实训 | accounting-core(日记账/对账) | modules/accounting |
 | S6 成本核算 | accounting-core | modules/accounting |
 | S7 纳税申报 | tax, accounting-api | modules/tax, portals/student(workspace) |
-| S8 财务分析+综合案例 | **analysis**(S8a,仅 common)；S8b teaching；S8a-2 起 +accounting-api | modules/analysis, portals/student(workspace)；S8b modules/teaching |
+| S8 财务分析+综合案例 | **analysis**(S8a,仅 common)；S8a-2 起 +accounting-api；**S8b 编排器 bootstrap `com.finlab.capstone`**(调 teaching/grading/tax/analysis/accounting-api 公开接口合成综合成绩,承 ADR-022；S8b-2 放宽 tax/analysis outermost 加 capstone 例外；S8b-3 教师出题挂 /api/teaching/capstone-authoring) | modules/analysis, portals/student(workspace)；S8b modules/capstone, portals/student(CapstoneWorkspace)+portals/teacher(TeacherCapstoneCases) |
 | S9 电算化仿真+交付 | bootstrap(部署/导出) | portals/*, shared |
 
 ---

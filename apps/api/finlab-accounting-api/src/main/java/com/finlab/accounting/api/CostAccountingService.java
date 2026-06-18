@@ -76,6 +76,21 @@ public interface CostAccountingService {
      */
     LedgerCollectView collectFromLedger(Long accountSetId, String period, String overheadAccount, String productionAccount);
 
+    /** S11 教学组织：读本账套+期间最新一次成本核算判分得分（只读，不改账），供域作业成绩册并轨。未做返回 {@code null}。 */
+    BigDecimal latestCostScore(Long accountSetId, String period);
+
+    /** S11 教学组织：读成本核算任务底稿（题目参数+产品集，不含答案），供被指派学生在工作区作答。 */
+    CostTaskView getCostTask(Long taskId);
+
+    /** 成本任务底稿视图（业务资料，不含答案；金额用 BigDecimal 直出数值）。 */
+    record CostTaskView(String period, String title, String method, String mode,
+                        String allocationBasis, String wipMethod, BigDecimal totalOverhead,
+                        List<CostProductView> products) {}
+    record CostProductView(String name, BigDecimal completedQuantity, BigDecimal wipQuantity,
+                           BigDecimal materialCompletionRate, BigDecimal processingCompletionRate,
+                           BigDecimal directMaterial, BigDecimal directLabor, BigDecimal laborHours,
+                           BigDecimal machineHours, BigDecimal fixedWipCost, BigDecimal priorWipCost) {}
+
     /** 账上取数结果：制造费用/生产成本科目本期借方发生额（归集额）。 */
     record LedgerCollectView(String period, String overheadAccount, Money overheadCollected,
                              String productionAccount, Money productionCollected) {}

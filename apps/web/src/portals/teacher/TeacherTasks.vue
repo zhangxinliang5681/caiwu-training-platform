@@ -7,7 +7,10 @@ type Row = Awaited<ReturnType<typeof trainingApi.listTasks>>[number]
 const rows = ref<Row[]>([])
 const loading = ref(false)
 const dialog = ref(false)
-const form = reactive({ title: '', industry: 'MANUFACTURING', difficulty: '★★', period: '2026-03', mode: 'PRACTICE' })
+const form = reactive({
+  title: '', industry: 'MANUFACTURING', difficulty: '★★', period: '2026-03', mode: 'PRACTICE',
+  openAt: '' as string, closeAt: '' as string, durationMinutes: null as number | null,
+})
 
 const industryLabel: Record<string, string> = { MANUFACTURING: '工业', COMMERCE: '商业', SERVICE: '服务业' }
 
@@ -17,10 +20,15 @@ async function load() {
 }
 async function submit() {
   if (!form.title.trim()) { ElMessage.warning('请填写任务标题'); return }
-  await trainingApi.publishTask({ ...form })
+  await trainingApi.publishTask({
+    title: form.title, industry: form.industry, difficulty: form.difficulty,
+    period: form.period, mode: form.mode,
+    openAt: form.openAt || null, closeAt: form.closeAt || null,
+    durationMinutes: form.mode === 'EXAM' ? form.durationMinutes : null,
+  })
   ElMessage.success('已发布')
   dialog.value = false
-  form.title = ''
+  form.title = ''; form.openAt = ''; form.closeAt = ''; form.durationMinutes = null
   load()
 }
 onMounted(load)
@@ -68,6 +76,18 @@ onMounted(load)
             <el-radio-button label="PRACTICE">练习</el-radio-button>
             <el-radio-button label="EXAM">考核</el-radio-button>
           </el-radio-group>
+        </el-form-item>
+        <el-form-item label="开放时间">
+          <el-date-picker v-model="form.openAt" type="datetime" placeholder="不填=立即开放"
+                          value-format="YYYY-MM-DDTHH:mm:ss" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="截止时间">
+          <el-date-picker v-model="form.closeAt" type="datetime" placeholder="不填=不截止"
+                          value-format="YYYY-MM-DDTHH:mm:ss" style="width:100%" />
+        </el-form-item>
+        <el-form-item v-if="form.mode === 'EXAM'" label="考试时长">
+          <el-input-number v-model="form.durationMinutes" :min="1" :max="600" placeholder="分钟" />
+          <span style="margin-left:8px;color:#999">分钟（不填用默认 45 分钟）</span>
         </el-form-item>
       </el-form>
       <template #footer>

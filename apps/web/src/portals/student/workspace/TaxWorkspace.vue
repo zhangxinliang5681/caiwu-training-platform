@@ -2,12 +2,16 @@
 // ★纳税申报实训工作区（S7a 增值税）：申报表填列（销项/进项/应纳税额/留抵）→ 提交判分 → 缴款过账完税。
 // 判分：确定性逐环节加权 + 隔离连环错（后端引擎），AI 不计分。缴款走 S1 凭证引擎（借2221/贷1002，挂 C06 现金流量项目）。
 import { ref, computed, reactive, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { accountingApi } from '@/modules/accounting'
 import { taxApi } from '@/modules/tax'
 
 const session = useSessionStore()
+const route = useRoute()
+// S11 指派模式:教师指派的作业由「我的作业」startAssignment 建好账套+VAT 任务后,带 assignTask/setId 进来,加载底稿作答(替代自助 SAMPLE)。
+const assigned = ref<taxApi.VatTaskView | null>(null)
 const setId = ref<number | null>(session.accountSetId)
 const period = ref(session.period || '2026-06')
 const mode = ref<'PRACTICE' | 'EXAM'>(session.trainingMode)
@@ -37,8 +41,10 @@ const SAMPLE_SMALL: taxApi.VatTaskDto = {
   inputs: [], priorCredit: 0,
 }
 const sample = computed(() => (taxpayerType.value === 'SMALL_SCALE' ? SAMPLE_SMALL : SAMPLE_GENERAL))
+// 底稿来源:指派模式取已建任务底稿,否则取自助样例。两者 sales/inputs/priorCredit 结构一致。
+const source = computed(() => assigned.value ?? sample.value)
 const isGeneral = computed(() => taxpayerType.value === 'GENERAL')
-const salesTotal = computed(() => sample.value.sales.reduce((s, l) => s + l.exclAmount, 0))
+const salesTotal = computed(() => source.value.sales.reduce((s, l) => s + l.exclAmount, 0))
 
 // 逐环节键（随纳税人类型切换）
 const keys = computed(() => isGeneral.value
@@ -116,7 +122,22 @@ async function doPay() {
   } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
 }
 
-onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId })
+onMounted(async () => {
+  if (session.accountSetId) setId.value = session.accountSetId
+  // S11 指派模式:带 assignTask/setId 进入 → 加载已建 VAT 任务底稿,直接作答(不自助建题)。
+  const at = Number(route.query.assignTask), sid = Number(route.query.setId)
+  if (at && sid) {
+    busy.value = true
+    try {
+      setId.value = sid
+      const v = await taxApi.getVatTask(sid, at)
+      assigned.value = v
+      taskId.value = at
+      taxpayerType.value = v.taxpayerType === 'SMALL_SCALE' ? 'SMALL_SCALE' : 'GENERAL'
+      mode.value = v.mode === 'EXAM' ? 'EXAM' : 'PRACTICE'
+    } catch (e) { ElMessage.error(`加载指派作业失败:${String(e)}`) } finally { busy.value = false }
+  }
+})
 </script>
 
 <template>
@@ -127,6 +148,7 @@ onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId }
       <span class="pill">账套 #{{ setId ?? '—' }}</span>
       <span class="pill">任务 #{{ taskId ?? '—' }}</span>
       <span class="pill" :class="mode === 'EXAM' ? 'exam' : 'practice'">{{ mode === 'EXAM' ? '考核模式' : '练习模式' }}</span>
+      <span v-if="assigned" class="pill" style="background:#fde68a;color:#92400e;border:none">指派作业</span>
       <span class="sp" />
       <span class="pill">进度 {{ progress }}%</span>
       <select v-if="!taskId" v-model="taxpayerType" class="basis-sel" data-testid="taxpayer-select">
@@ -158,7 +180,7 @@ onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId }
         <table class="vt mini">
           <thead><tr><th>项目</th><th>销售额</th><th>税率</th></tr></thead>
           <tbody>
-            <tr v-for="(l, i) in sample.sales" :key="i">
+            <tr v-for="(l, i) in source.sales" :key="i">
               <td>{{ l.name }}</td><td class="num">{{ money(l.exclAmount) }}</td><td class="num">{{ (l.rate * 100).toFixed(0) }}%</td>
             </tr>
           </tbody>
@@ -169,10 +191,10 @@ onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId }
           <table class="vt mini">
             <thead><tr><th>项目</th><th>进项税额</th></tr></thead>
             <tbody>
-              <tr v-for="(l, i) in (sample.inputs ?? [])" :key="i"><td>{{ l.name }}</td><td class="num">{{ money(l.deductibleVat) }}</td></tr>
+              <tr v-for="(l, i) in (source.inputs ?? [])" :key="i"><td>{{ l.name }}</td><td class="num">{{ money(l.deductibleVat) }}</td></tr>
             </tbody>
           </table>
-          <div class="quick">上期留抵税额：<b>{{ money(sample.priorCredit) }}</b></div>
+          <div class="quick">上期留抵税额：<b>{{ money(source.priorCredit) }}</b></div>
         </template>
       </aside>
       <div v-else class="pane-l-collapsed" @click="matOpen = true">»</div>

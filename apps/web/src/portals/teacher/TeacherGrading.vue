@@ -104,6 +104,17 @@ async function loadSubs() {
   try { subs.value = await trainingApi.listTaskSubmissions(taskId.value) } finally { subLoading.value = false }
 }
 
+// —— 成绩统计导出（S9a-2）——
+const exporting = ref(false)
+async function exportGrades() {
+  if (!taskId.value) { ElMessage.warning('请先选择实训任务'); return }
+  exporting.value = true
+  try {
+    await trainingApi.exportTaskGrades(taskId.value)
+    ElMessage.success('已导出班级成绩单 xlsx')
+  } catch (e) { ElMessage.error(String(e)) } finally { exporting.value = false }
+}
+
 const drawer = ref(false)
 const detail = ref<GradingResultView | null>(null)
 const reviewing = ref<Submission | null>(null)
@@ -206,6 +217,8 @@ onMounted(async () => {
       <template #header>
         <b>全班作答 · 批改复核</b>
         <el-button size="small" style="float:right" :disabled="!taskId" @click="loadSubs">刷新</el-button>
+        <el-button size="small" type="success" plain style="float:right;margin-right:8px"
+                   :loading="exporting" :disabled="!taskId" @click="exportGrades">导出成绩(xlsx)</el-button>
       </template>
       <el-table :data="subs" stripe>
         <el-table-column prop="studentId" label="学号" width="140" />

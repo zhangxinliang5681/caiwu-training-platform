@@ -3,6 +3,7 @@ package com.finlab.accounting.core.web;
 import com.finlab.accounting.api.CostAccountingService;
 import com.finlab.accounting.api.CostAccountingService.CarryForwardView;
 import com.finlab.accounting.api.CostAccountingService.CostResultView;
+import com.finlab.accounting.api.CostAccountingService.CostTaskView;
 import com.finlab.accounting.api.CostAccountingService.LedgerCollectView;
 import com.finlab.accounting.api.CostAccountingService.SubmitResultView;
 import com.finlab.accounting.api.dto.CostTaskDto;
@@ -38,6 +39,12 @@ public class CostAccountingController {
     @GetMapping("/{taskId}/standard-answer")
     public CostResultView standardAnswer(@PathVariable Long setId, @PathVariable Long taskId) {
         return costService.standardAnswer(taskId);
+    }
+
+    /** S11 教学组织：读任务底稿（业务资料，不含答案），供被指派学生在工作区作答。 */
+    @GetMapping("/{taskId}")
+    public CostTaskView getTask(@PathVariable Long setId, @PathVariable Long taskId) {
+        return costService.getCostTask(taskId);
     }
 
     /** 学生提交作答（键→数值）做确定性逐环节判分。 */

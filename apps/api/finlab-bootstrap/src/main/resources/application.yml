@@ -27,3 +27,11 @@ finlab:
     # provider/model 仅作"管理端未配任何模型时"的回退默认，正常留空即回退 mock（无需密钥可跑）：
     # provider: mock
     # model: mock
+
+  # S9b-3 考核超时硬截止扫描：定时把超时仍 IN_PROGRESS 的考核作答自动交卷判分并锁账套。
+  #  默认 false（@SpringBootTest 读本文件→定时器不启动，不扰并发 IT，承 CapstoneSeeder 教训）；
+  #  application-dev.yml 置 true 开启；生产用 FINLAB_EXAM_SWEEP_ENABLED=true 开启。
+  training:
+    exam-sweep:
+      enabled: ${FINLAB_EXAM_SWEEP_ENABLED:false}
+      interval-ms: ${FINLAB_EXAM_SWEEP_INTERVAL_MS:60000}

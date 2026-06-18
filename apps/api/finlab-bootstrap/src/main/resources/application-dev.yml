@@ -19,3 +19,9 @@ spring:
       # password: ${REDIS_PASSWORD:}
       database: ${REDIS_DB:0}
       timeout: 3s
+
+# S9b-3：开发/本机实例开启考核超时硬截止扫描（@SpringBootTest 不读本文件，故 IT 仍不启动定时器）。
+finlab:
+  training:
+    exam-sweep:
+      enabled: true

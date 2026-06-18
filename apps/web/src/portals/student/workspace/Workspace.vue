@@ -90,9 +90,59 @@ async function loadReports() {
 async function loadLedger() { if (setId.value) ledger.value = await accountingApi.subsidiaryLedger(setId.value, period.value, ledgerCode.value) }
 function onPosted() { /* 记账成功后报表数据已变，切到报表时刷新 */ }
 
+// —— 报表导出（S9a，xlsx）——
+const exporting = ref(false)
+async function doExport(report: string, accountCode?: string) {
+  if (!setId.value) return
+  exporting.value = true
+  try {
+    await accountingApi.exportReport(setId.value, period.value, report, accountCode)
+    ElMessage.success('已导出 xlsx')
+  } catch (e) { ElMessage.error(String(e)) } finally { exporting.value = false }
+}
+async function doExportWorkbook() {
+  if (!setId.value) return
+  exporting.value = true
+  try {
+    await accountingApi.exportWorkbook(setId.value, period.value)
+    ElMessage.success('已导出全套账表 xlsx')
+  } catch (e) { ElMessage.error(String(e)) } finally { exporting.value = false }
+}
+
+// —— 用友/金蝶风 业务导航树（左侧；节点点击跳到对应步骤/报表页）——
+interface NavNode { label: string; step: number; reportTab?: string }
+const navTree: { title: string; icon: string; nodes: NavNode[] }[] = [
+  { title: '账务处理', icon: '📒', nodes: [
+    { label: '期初·激活', step: 1 },
+    { label: '填制凭证·记账', step: 2 },
+  ] },
+  { title: '账簿', icon: '📔', nodes: [
+    { label: '科目余额表', step: 3, reportTab: 'tb' },
+    { label: '明细账', step: 3, reportTab: 'ledger' },
+  ] },
+  { title: '报表', icon: '📊', nodes: [
+    { label: '资产负债表', step: 3, reportTab: 'bs' },
+    { label: '利润表', step: 3, reportTab: 'is' },
+    { label: '现金流量表', step: 3, reportTab: 'cf' },
+  ] },
+  { title: '期末', icon: '✅', nodes: [
+    { label: '提交判分', step: 4 },
+  ] },
+]
+function navTo(n: NavNode) {
+  go(n.step)
+  if (n.reportTab && steps[cur.value].key === 'report') tab.value = n.reportTab
+}
+function navActive(n: NavNode): boolean {
+  if (n.step !== cur.value) return false
+  return n.reportTab ? (steps[cur.value].key === 'report' && tab.value === n.reportTab) : true
+}
+
 // —— 提交判分 ——
 const grading = ref<GradingResultView | null>(null)
 const gradingLoading = ref(false)
+// 考核交卷后账套被后端锁定（防作弊红线 S9b）：禁止再记账。前端仅呈现，拦截在后端 EXAM_TASK_LOCKED。
+const examLocked = computed(() => mode.value === 'EXAM' && !!grading.value)
 const lineTagType: Record<string, 'success' | 'danger' | 'info' | 'warning'> = { CORRECT: 'success', WRONG_AMOUNT: 'danger', WRONG_DIRECTION: 'danger', MISSING: 'info' }
 const lineStatusLabel: Record<string, string> = { CORRECT: '正确', WRONG_AMOUNT: '金额错', WRONG_DIRECTION: '方向反', MISSING: '未填' }
 const dirLabel = (d?: string) => (d === 'DEBIT' ? '借' : d === 'CREDIT' ? '贷' : '')
@@ -113,7 +163,9 @@ async function submit(auto = false) {
 }
 
 // —— 计时 / 考核倒计时 ——
-const EXAM_SECONDS = 45 * 60
+// S9d：考核时长读教师所设（session.examDurationMinutes），未设回退默认 45 分钟。
+const examMinutes = session.examDurationMinutes && session.examDurationMinutes > 0 ? session.examDurationMinutes : 45
+const EXAM_SECONDS = examMinutes * 60
 const elapsed = ref(0)
 let timer: number | undefined
 const remain = computed(() => Math.max(0, EXAM_SECONDS - elapsed.value))
@@ -180,8 +232,20 @@ onUnmounted(() => clearInterval(timer))
     <div class="body">
       <aside v-if="matOpen" class="pane-l">
         <div class="mat-h">📂 实训资料 <span class="fold" @click="matOpen = false">«</span></div>
+
+        <!-- 仿用友/金蝶 业务导航树（点击跳步骤/报表页） -->
+        <div class="navtree">
+          <div class="nt-h">业务导航</div>
+          <div v-for="g in navTree" :key="g.title" class="nt-g">
+            <div class="nt-gt">{{ g.icon }} {{ g.title }}</div>
+            <div v-for="n in g.nodes" :key="n.label" class="nt-n" :class="{ on: navActive(n) }" @click="navTo(n)">
+              <span class="nt-tw">├</span>{{ n.label }}
+            </div>
+          </div>
+        </div>
+
         <div v-if="mode === 'PRACTICE'" class="note">💡 练习模式：底部实时借贷校验，不平不让保存；可订正后重新提交。</div>
-        <div v-else class="note exam">📕 考核模式：限时 45 分钟，到点自动提交；无实时答案提示。</div>
+        <div v-else class="note exam">📕 考核模式：限时 {{ examMinutes }} 分钟，到点自动提交；无实时答案提示。</div>
         <h5>常用科目速查</h5>
         <div v-for="a in accounts.slice(0, 12)" :key="a.code" class="quick"><b>{{ a.code }}</b> {{ a.name }}</div>
         <div v-if="accounts.length > 12" class="legend">…共 {{ accounts.length }} 个科目，录凭证时按 F7 参照</div>
@@ -218,15 +282,21 @@ onUnmounted(() => clearInterval(timer))
 
         <!-- 填制凭证·记账 -->
         <section v-show="steps[cur].key === 'voucher'">
-          <VoucherEntry v-if="setId && activated" :set-id="setId" :accounts="accounts" :period="period" @posted="onPosted" />
+          <el-alert v-if="examLocked" type="error" :closable="false" show-icon style="margin-bottom:8px"
+                    title="考核已提交，账套已锁定" description="考核模式交卷后账套冻结，禁止再记账或修改凭证（后端强制）。如需继续练习请使用练习模式任务。" />
+          <VoucherEntry v-if="setId && activated && !examLocked" :set-id="setId" :accounts="accounts" :period="period" @posted="onPosted" />
           <el-empty v-else description="请先完成期初并激活账套" />
         </section>
 
         <!-- 账簿报表 -->
         <section v-show="steps[cur].key === 'report'">
-          <el-button size="small" style="margin-bottom:8px" @click="loadReports">刷新取数</el-button>
+          <div style="margin-bottom:8px;display:flex;gap:8px;align-items:center">
+            <el-button size="small" @click="loadReports">刷新取数</el-button>
+            <el-button size="small" type="success" :loading="exporting" @click="doExportWorkbook">导出全套账表(xlsx)</el-button>
+          </div>
           <el-tabs v-model="tab" class="fin-tabs">
             <el-tab-pane label="科目余额表" name="tb">
+              <el-button size="small" style="margin-bottom:6px" :loading="exporting" @click="doExport('trial-balance')">导出本表(xlsx)</el-button>
               <table v-if="tb" class="vt">
                 <thead><tr><th>科目</th><th>名称</th><th>期初</th><th>借方发生</th><th>贷方发生</th><th>期末</th></tr></thead>
                 <tbody>
@@ -242,6 +312,7 @@ onUnmounted(() => clearInterval(timer))
               </el-tag>
             </el-tab-pane>
             <el-tab-pane label="资产负债表" name="bs">
+              <el-button size="small" style="margin-bottom:6px" :loading="exporting" @click="doExport('balance-sheet')">导出本表(xlsx)</el-button>
               <el-descriptions v-if="bs" :column="1" border>
                 <el-descriptions-item label="资产合计">{{ money(bs.totalAssets) }}</el-descriptions-item>
                 <el-descriptions-item label="负债合计">{{ money(bs.totalLiabilities) }}</el-descriptions-item>
@@ -250,6 +321,7 @@ onUnmounted(() => clearInterval(timer))
               </el-descriptions>
             </el-tab-pane>
             <el-tab-pane label="利润表" name="is">
+              <el-button size="small" style="margin-bottom:6px" :loading="exporting" @click="doExport('income-statement')">导出本表(xlsx)</el-button>
               <el-descriptions v-if="is" :column="1" border>
                 <el-descriptions-item label="收入">{{ money(is.revenue) }}</el-descriptions-item>
                 <el-descriptions-item label="费用">{{ money(is.expense) }}</el-descriptions-item>
@@ -257,6 +329,7 @@ onUnmounted(() => clearInterval(timer))
               </el-descriptions>
             </el-tab-pane>
             <el-tab-pane label="现金流量表" name="cf">
+              <el-button size="small" style="margin-bottom:6px" :loading="exporting" @click="doExport('cash-flow')">导出本表(xlsx)</el-button>
               <div v-if="cf">
                 <div v-for="sec in cf.sections" :key="sec.activity" style="margin-bottom:8px">
                   <b>{{ activityLabel[sec.activity] ?? sec.activity }}</b>（净额 {{ money(sec.netAmount) }}）
@@ -268,7 +341,7 @@ onUnmounted(() => clearInterval(timer))
               </div>
             </el-tab-pane>
             <el-tab-pane label="明细账" name="ledger">
-              <div style="margin-bottom:8px"><input v-model="ledgerCode" class="cell" style="width:120px;border:1px solid #bcd3ee" placeholder="科目 如1002" /> <el-button size="small" @click="loadLedger">查询</el-button></div>
+              <div style="margin-bottom:8px"><input v-model="ledgerCode" class="cell" style="width:120px;border:1px solid #bcd3ee" placeholder="科目 如1002" /> <el-button size="small" @click="loadLedger">查询</el-button> <el-button size="small" :loading="exporting" :disabled="!ledgerCode" @click="doExport('subsidiary-ledger', ledgerCode)">导出本账(xlsx)</el-button></div>
               <table v-if="ledger" class="vt"><thead><tr><th>日期</th><th>凭证号</th><th>摘要</th><th>借方</th><th>贷方</th><th>余额</th></tr></thead>
                 <tbody><tr v-for="(r, i) in ledger.rows" :key="i"><td>{{ r.voucherDate }}</td><td>{{ r.voucherNo }}</td><td>{{ r.summary }}</td><td class="num">{{ money(r.debit) }}</td><td class="num">{{ money(r.credit) }}</td><td class="num">{{ money(r.balance) }}</td></tr></tbody>
               </table>
@@ -331,6 +404,15 @@ onUnmounted(() => clearInterval(timer))
 .pane-l { width: 240px; border-right: 1px solid #e3e8f0; background: #f8fafd; padding: 12px; font-size: 12.5px; }
 .pane-l-collapsed { width: 22px; border-right: 1px solid #e3e8f0; background: #f0f5fc; color: #7a8aa0; text-align: center; padding-top: 12px; cursor: pointer; }
 .mat-h { font-weight: 600; color: #5a6678; margin-bottom: 8px; display: flex; justify-content: space-between; }
+/* 仿用友/金蝶 业务导航树 */
+.navtree { border: 1px solid #cfe0f2; border-radius: 8px; background: #fff; margin-bottom: 12px; overflow: hidden; }
+.nt-h { background: linear-gradient(#0a4a8f, #0c5aa8); color: #fff; font-size: 12px; font-weight: 600; padding: 5px 10px; }
+.nt-g { padding: 2px 0; }
+.nt-gt { color: #1a3a60; font-weight: 600; font-size: 12px; padding: 4px 10px 2px; }
+.nt-n { color: #45607f; font-size: 12px; padding: 3px 10px 3px 18px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+.nt-n:hover { background: #eef5fe; }
+.nt-n.on { background: #dcebfb; color: #0a4a8f; font-weight: 600; }
+.nt-tw { color: #b6c6da; }
 .fold { cursor: pointer; color: #90a0b8; }
 .note { background: #fff8ec; border: 1px solid #f5d9a8; border-radius: 8px; padding: 8px 10px; font-size: 12px; margin-bottom: 10px; }
 .note.exam { background: #fef2f2; border-color: #f6caca; }

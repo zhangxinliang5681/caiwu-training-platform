@@ -16,6 +16,7 @@ interface Persisted {
   period: string
   post: string | null
   trainingMode: 'PRACTICE' | 'EXAM'
+  examDurationMinutes: number | null   // S9b-2/S9d：考核时长（教师设；null=默认 45 分钟）
 }
 
 function load(): Partial<Persisted> {
@@ -35,6 +36,7 @@ export const useSessionStore = defineStore('session', {
     period: '2026-03',
     post: null,
     trainingMode: 'PRACTICE',
+    examDurationMinutes: null,
     ...load(),
   }),
   getters: {
@@ -80,7 +82,7 @@ export const useSessionStore = defineStore('session', {
       const data: Persisted = {
         token: this.token, userId: this.userId, userName: this.userName, role: this.role, posts: this.posts,
         accountSetId: this.accountSetId, taskId: this.taskId, period: this.period,
-        post: this.post, trainingMode: this.trainingMode,
+        post: this.post, trainingMode: this.trainingMode, examDurationMinutes: this.examDurationMinutes,
       }
       localStorage.setItem(KEY, JSON.stringify(data))
     },

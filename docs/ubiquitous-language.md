@@ -254,3 +254,67 @@
 | 净利润增长率 | netProfitGrowthRate | (本期净利润 − 上期净利润) ÷ 上期净利润 × 100（%）。 |
 | 总资产增长率 | totalAssetGrowthRate | (期末资产总额 − 期初资产总额) ÷ 期初资产总额 × 100（%）。 |
 | 资本积累率 | capitalAccumulationRate | (期末所有者权益 − 期初所有者权益) ÷ 期初所有者权益 × 100（%）。 |
+
+## 9. 报表导出（report export，S9a）
+
+| 中文 | 英文标准词 | 说明 |
+|------|-----------|------|
+| 报表导出 | report export | 已算好的账簿/报表序列化为可下载文件（S9a 仅 xlsx） |
+| 工作簿 | workbook | 一个 xlsx 文件；全套导出=多 sheet 工作簿 |
+| 工作表 | sheet | 工作簿内一张表（如「科目余额表」「明细账」） |
+| 全套账表 | full account books / workbook export | 科目余额表+资产负债表+利润表+现金流量表+明细账+辅助账 打包为一个多 sheet xlsx |
+| 单报表导出 | single report export | 按需导出某一张报表为独立 xlsx；`report` ∈ trial-balance / balance-sheet / income-statement / cash-flow / subsidiary-ledger / auxiliary |
+
+- 端点：`GET /api/account-sets/{setId}/reports/export?period=&report=[&accountCode=]`（单报表）；`GET /api/account-sets/{setId}/reports/export/workbook?period=`（全套）。
+- 归属 `finlab-bootstrap` 的 `com.finlab.report`（基础设施，承 ADR-010/019），只经 `accounting-api` ReportingService 取数 + Apache POI 序列化；accounting-core 零改。
+
+## 10. 防作弊 / 账套锁定（anti-cheat / account-set lock，S9b）
+
+| 中文 | 英文标准词 | 说明 |
+|------|-----------|------|
+| 账套锁定 | account set lock (status=LOCKED) | 考核任务提交判分后冻结账套，禁止再记账；复用 account_set.status 终态 LOCKED |
+| 考核已锁定 | EXAM_TASK_LOCKED | 错误码：对已锁定账套记账 / 考核重复提交 / 锁后改凭证，一律拒绝 |
+| 考核模式 / 练习模式 | EXAM / PRACTICE | 考核交卷后锁定不可重交；练习可订正重做（不锁） |
+| 任务开放时间 | task open time (openAt) | S9b-2：任务开放前不可开始作答（null=立即开放） |
+| 任务截止时间 | task close time (closeAt) | S9b-2：任务截止后不可开始作答（null=不截止） |
+| 考试时长 | exam duration (durationMinutes) | S9b-2：考核倒计时分钟数（仅 EXAM，null=前端默认 45） |
+| 任务未开放 / 已截止 | TASK_NOT_OPEN / TASK_CLOSED | 错误码：在开放窗口外首次开始作答被拒（续做已建账者豁免） |
+
+- 红线（ADR-020）：考核提交后账套锁定由**后端强制**——`AccountSetService.lock(setId)`（accounting-core 实现，training 经 accounting-api 在交卷判分后调用）；`postVoucher` 对 LOCKED 账套拒绝（守卫先于借贷平衡校验，反记账/红冲一并拦截）；`submitTask` 考核重复提交拒绝。前端仅呈现 examLocked，拦截在后端。
+- 时间窗口（ADR-021，S9b-2）：`training_task` 加 open_at/close_at/duration_minutes（V30，均可空）；`startTask` **首次开始**强制窗口（续做豁免）；窗口外 → TASK_NOT_OPEN / TASK_CLOSED。**后端超时硬截止（过点强制交/锁）拆 S9b-3 未做**——当前靠前端倒计时自动交 + 交卷后锁定覆盖正常路径。
+
+## 11. 分行业综合案例（capstone，S8b）
+
+| 中文 | 英文标准词 | 说明 |
+|------|-----------|------|
+| 综合案例 | capstone case | 一个行业整月业务包：学生在一个账套走 建账→记账→报表（→S8b-2 纳税→财务分析）全链路；`capstone_case` 表 |
+| 业务事件 | business event | 案例中的一笔原始单据（日期/单据类型/摘要/金额），学生据此逐笔做账；`capstone_business_event` 表 |
+| 综合成绩 | composite score | 各环节加权合成总分：会计×accountingWeight + 纳税×taxWeight + 分析×analysisWeight（权重和=100）。S8b-1 仅会计环节生效（权重归一） |
+| 会计环节 / 纳税环节 / 财务分析环节 | accounting / tax / analysis stage | 综合案例的三个判分环节；各域确定性引擎算子分，AI 不计分 |
+| 行业 | industry | MANUFACTURING / COMMERCE / SERVICE / …；**行业无关**——industry 为字段，受 COA 模板可用性约束 |
+| 种子幂等键 | seed key | 系统预置案例的幂等标识（`capstone_case.seed_key`，教师新建为 NULL） |
+| 标答试算不平衡 | CAPSTONE_STANDARD_UNBALANCED | 错误码（S8b-3）：教师建综合案例时会计标准答案 Σ借方期末余额≠Σ贷方，拒绝建题（守借贷平衡红线） |
+| 综合案例不存在 | CAPSTONE_CASE_NOT_FOUND | 错误码：案例不存在或已软删 |
+
+- 归属 `finlab-bootstrap` 的 `com.finlab.capstone`（编排器，承 ADR-010/019/022），**只调各域公开接口**编排（teaching.createCase/publishCase + grading.getResult + S8b-2 起 tax/analysis），不碰任何域 infra/domain/core。会计标准答案复用 teaching 的 `training_case`/`case_standard_line`（`teaching_case_id` 引用），不重复存。
+- 学生端点（仅认证）：`GET /api/capstone/cases`（列表）、`GET /api/capstone/cases/{caseId}`（详情+业务事件清单）、`POST /api/capstone/cases/{caseId}/publish`（发布会计环节→任务）、`GET /api/capstone/cases/{caseId}/submissions/{studentTaskId}/score?accountSetId=`（综合成绩，S8b-2 三域联动）。
+- 教师出题端点（S8b-3，`/api/teaching/**`→ROLE_TEACHER 门控）：`GET/POST /api/teaching/capstone-authoring/cases`（列表/新建）、`GET .../cases/{caseId}`（详情回显）、`DELETE .../cases/{caseId}`（软删）。建题前校验标答试算平衡。
+- 联动判分得分读取（S8b-2）：`TaxService.latestVatScore(accountSetId,period)` / `FinancialAnalysisService.latestAnalysisScore(accountSetId,period)` 服务端按账套+期间读各环节最新分，综合成绩 = Σ(子分×环节权重) ÷ Σ已完成环节权重（**未做环节不计入分母**）。
+- ArchUnit 规则10 `capstone_is_outermost`：除 capstone 自身/bootstrap 外无人可依赖 capstone；规则8/9（tax/analysis outermost）S8b-2 起加 `com.finlab.capstone..` 例外（经公开接口读分合法）。
+
+## 12. 教学组织闭环·域作业（assignment，S11）
+
+| 中文 | 英文标准词 | 说明 |
+|------|-----------|------|
+| 域作业 | assignment | 教师发布给学生的出纳/成本/纳税单域作业；`assignment` 表（domain=CASHIER/COST/TAX，params_json 域案例参数） |
+| 作业作答 | assignment submission | 学生对某域作业的作答记录（成绩册行）：账套 + 域任务 + 状态；`assignment_submission` 表，uk(assignment,student) 幂等 |
+| 域 | domain | `CASHIER` 出纳 / `COST` 成本 / `TAX` 纳税（S11-1 仅 TAX，COST/CASHIER 留 S11-2/3） |
+| 指派 | assign / publish assignment | 教师发布域作业到本租户学生可见 |
+| 开始作答 | start assignment | 学生首次开始：建账套 + 建域任务（createVatTask 等），返回 { accountSetId, domainTaskId }；幂等 |
+| 域作业状态 | NOT_STARTED / IN_PROGRESS / GRADED | 由「是否已开始 / 是否读到域引擎得分」派生（不存 score 列） |
+| 域作业不存在 / 参数缺失 / 域不支持 | ASSIGNMENT_NOT_FOUND / ASSIGNMENT_PARAMS_MISSING / ASSIGNMENT_DOMAIN_UNSUPPORTED | 错误码 |
+
+- 归属 `finlab-bootstrap` 的 `com.finlab.assignment`（教学组织闭环编排器，承 ADR-026），**只调各域公开接口**（accounting-api 建账 + tax/cost 建题 + 各域引擎判分），不碰任一域 infra/domain/core，**不改 training 内核**。
+- 得分**按 account_set_id+period 服务端只读读取**各域确定性引擎结果并轨（`TaxService.latestVatScore` 等，前端不传分防刷分，承 S8b-2/capstone 范式），不存 score 列、按需实时取。
+- 教师端点（`/api/teaching/assignments`→ROLE_TEACHER）：`GET/POST /`（列表/发布）、`DELETE /{id}`（软删）、`GET /{id}/submissions`（批改看板）。学生端点（`/api/assignments`，requireUserId 堵越权）：`GET /`（我的作业）、`POST /{id}/start`（开始）。
+- ArchUnit 规则11 `assignment_is_outermost`；规则8（tax outermost）S11-1 起加 `com.finlab.assignment..` 例外。

@@ -63,13 +63,13 @@ class ArchitectureTest {
             .should().onlyHaveDependentClassesThat()
             .resideInAnyPackage("com.finlab.assistant..");
 
-    /** 规则8：tax 是外围域——核心/他域都不得依赖它（只 tax 自身 + 综合实训编排器 com.finlab.capstone 可依赖；缴款过账经 accounting-api 公开接口；bootstrap 仅运行期组装）。
-     *  S8b-2 放宽：capstone 经 TaxService 公开接口读增值税环节得分合成综合成绩（只调公开接口，不碰 tax.infra/domain）。 */
+    /** 规则8：tax 是外围域——核心/他域都不得依赖它（只 tax 自身 + 编排器 com.finlab.capstone / com.finlab.assignment 可依赖；缴款过账经 accounting-api 公开接口；bootstrap 仅运行期组装）。
+     *  S8b-2 放宽 capstone / S11-1 放宽 assignment：经 TaxService 公开接口读增值税得分（合成综合成绩 / 域作业成绩册），只调公开接口、不碰 tax.infra/domain。 */
     @ArchTest
     static final ArchRule tax_is_outermost =
         classes().that().resideInAPackage("com.finlab.tax..")
             .should().onlyHaveDependentClassesThat()
-            .resideInAnyPackage("com.finlab.tax..", "com.finlab.capstone..");
+            .resideInAnyPackage("com.finlab.tax..", "com.finlab.capstone..", "com.finlab.assignment..");
 
     /** 规则9：analysis 是外围域——核心/他域都不得依赖它（只 analysis 自身 + 综合实训编排器 com.finlab.capstone 可依赖；S8a 仅依赖 finlab-common，bootstrap 仅运行期组装）。
      *  S8b-2 放宽：capstone 经 FinancialAnalysisService 公开接口读财务分析环节得分合成综合成绩（只调公开接口，不碰 analysis.infra/domain）。 */
@@ -86,4 +86,12 @@ class ArchitectureTest {
         classes().that().resideInAPackage("com.finlab.capstone..")
             .should().onlyHaveDependentClassesThat()
             .resideInAnyPackage("com.finlab.capstone..");
+
+    /** 规则11：assignment（教学组织闭环编排器，居 bootstrap）是最外围——无人可依赖它（只 assignment 自身）。
+     *  S11：assignment 依赖 accounting-api(建账) + tax 等域的公开接口编排「发布→指派→判分→成绩并轨」，不碰任一域 infra/domain/core，且不改 training 内核。 */
+    @ArchTest
+    static final ArchRule assignment_is_outermost =
+        classes().that().resideInAPackage("com.finlab.assignment..")
+            .should().onlyHaveDependentClassesThat()
+            .resideInAnyPackage("com.finlab.assignment..");
 }

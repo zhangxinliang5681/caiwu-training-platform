@@ -56,7 +56,7 @@ onMounted(load)
       </el-table-column>
       <el-table-column label="操作" width="120">
         <template #default="{ row }">
-          <el-button size="small" :disabled="row.status !== 'GRADED'" @click="viewResult(row)">查看判分</el-button>
+          <el-button size="small" :disabled="row.status !== 'GRADED'" @click="viewResult(row as Row)">查看判分</el-button>
         </template>
       </el-table-column>
     </el-table>

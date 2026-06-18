@@ -2,6 +2,7 @@ package com.finlab.accounting.core.web;
 
 import com.finlab.accounting.api.ReconciliationService;
 import com.finlab.accounting.api.ReconciliationService.BankReconciliationView;
+import com.finlab.accounting.api.ReconciliationService.ReconSubmitView;
 import com.finlab.accounting.api.dto.BankStatementDto;
 import com.finlab.accounting.api.dto.IdResponse;
 import org.springframework.web.bind.annotation.*;
@@ -27,5 +28,12 @@ public class ReconciliationController {
     @PostMapping("/reconcile")
     public BankReconciliationView reconcile(@PathVariable Long setId, @RequestParam String period) {
         return reconciliationService.reconcile(setId, period);
+    }
+
+    /** S11-3 对账判分：按学生录入数据 vs 标准答案确定性比对计分（需先设标准答案，域作业由编排器设）。 */
+    @PostMapping("/grade")
+    public ReconSubmitView grade(@PathVariable Long setId, @RequestParam String period,
+                                 @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        return reconciliationService.gradeReconciliation(setId, period, idempotencyKey);
     }
 }

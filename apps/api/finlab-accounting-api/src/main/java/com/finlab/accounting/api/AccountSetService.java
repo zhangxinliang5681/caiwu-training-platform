@@ -27,4 +27,11 @@ public interface AccountSetService {
 
     /** 激活账套：期初须平衡，按期初余额初始化科目余额，状态置 ACTIVE。 */
     void activate(Long accountSetId);
+
+    /**
+     * 锁定账套（状态置 LOCKED）：考核任务提交判分后由 training 调用冻结该账套，
+     * 之后 {@code postVoucher} 一律拒绝（防交卷后看判分结论再改凭证刷分）。幂等：已 LOCKED 直接返回。
+     * 防作弊白盒红线（S9b，ADR-020）。
+     */
+    void lock(Long accountSetId);
 }

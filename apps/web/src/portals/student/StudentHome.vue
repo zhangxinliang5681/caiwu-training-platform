@@ -27,6 +27,7 @@ async function enter(row: Row) {
     session.setContext({
       accountSetId: r!.id ?? null, taskId: row.taskId ?? null, period: row.period ?? session.period,
       trainingMode: row.mode === 'EXAM' ? 'EXAM' : 'PRACTICE',
+      examDurationMinutes: row.durationMinutes ?? null,   // S9d：考核倒计时读教师设的真实时长
     })
     ElMessage.success(`进入实训（账套 #${r!.id}）`)
     router.push('/student/workspace')
@@ -71,7 +72,7 @@ onMounted(load)
       <el-table-column prop="score" label="得分" width="80" />
       <el-table-column label="操作" width="110">
         <template #default="{ row }">
-          <el-button size="small" type="primary" @click="enter(row)">
+          <el-button size="small" type="primary" @click="enter(row as Row)">
             {{ row.status === 'NOT_STARTED' ? '开始' : '继续' }}
           </el-button>
         </template>

@@ -4,7 +4,10 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { accountingApi, catalogApi } from '@/modules/accounting'
 import { rmbUpper } from '@/shared/utils/rmb'
+import { useSessionStore } from '@/stores/session'
 import F7Dialog, { type Acct } from './F7Dialog.vue'
+
+const session = useSessionStore()
 
 const props = defineProps<{ setId: number; accounts: Acct[]; period: string }>()
 const emit = defineEmits<{ (e: 'posted'): void }>()
@@ -89,6 +92,17 @@ async function save() {
       日期：<input v-model="voucherDate" class="mini date" /> ｜ 附单据：<input v-model.number="attachmentCount" class="mini" type="number" /> 张
     </div>
 
+    <!-- 仿用友/金蝶 常用功能工具栏 -->
+    <div class="fin-bar">
+      <button class="fb" @click="addRow">➕ 增行</button>
+      <button class="fb" :disabled="entries.length <= 1" @click="delRow(entries.length - 1)">➖ 删行</button>
+      <button class="fb primary" :disabled="!balanced || posting" @click="save">💾 保存</button>
+      <button class="fb" disabled title="教学演示：审核由审核岗/教师完成（不相容职务分离）">✔ 审核</button>
+      <button class="fb" disabled title="教学演示：凭证打印">🖨 打印</button>
+      <span class="sp" />
+      <span class="fb-hint">F7 科目参照 · 借贷必平方可保存</span>
+    </div>
+
     <table class="vt">
       <thead>
         <tr><th style="width:30px">#</th><th>摘要</th><th>会计科目</th><th style="width:130px">借方金额</th><th style="width:130px">贷方金额</th><th style="width:34px" /></tr>
@@ -129,6 +143,16 @@ async function save() {
       <el-button type="primary" size="small" :loading="posting" :disabled="!balanced" @click="save">保存凭证</el-button>
     </div>
 
+    <!-- 仿用友/金蝶 凭证签字行（呼应不相容职务分离：制单≠审核≠记账） -->
+    <div class="fin-sign">
+      <span>制单：<b>{{ session.userName || '—' }}</b></span>
+      <span>审核：<b class="pend">—</b></span>
+      <span>出纳：<b class="pend">—</b></span>
+      <span>记账：<b class="pend">—</b></span>
+      <span class="sp" />
+      <span class="sim-tag">电算化仿真 · 记账凭证</span>
+    </div>
+
     <F7Dialog v-model:open="f7open" :accounts="accounts" @select="onPick" />
   </div>
 </template>
@@ -139,6 +163,21 @@ async function save() {
 .fin-h .sp { flex: 1; }
 .fin-h .seq { font-weight: 400; font-size: 11.5px; opacity: .9; }
 .fin-sub { background: #eaf2fb; border-bottom: 1px solid #bcd3ee; padding: 7px 14px; font-size: 12.5px; color: #2a4a72; }
+/* 仿用友/金蝶 工具栏 */
+.fin-bar { display: flex; align-items: center; gap: 6px; background: linear-gradient(#f7fbff, #e9f2fc); border-bottom: 1px solid #bcd3ee; padding: 6px 10px; }
+.fin-bar .sp { flex: 1; }
+.fb { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #1a3a60; background: #fff; border: 1px solid #bcd3ee; border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+.fb:hover:not(:disabled) { background: #dcebfb; border-color: #7aa3d0; }
+.fb.primary { color: #fff; background: #0a4a8f; border-color: #0a4a8f; }
+.fb.primary:hover:not(:disabled) { background: #0c5aa8; }
+.fb:disabled { color: #aebccd; background: #f4f7fb; cursor: not-allowed; }
+.fb-hint { font-size: 11.5px; color: #7a8aa0; }
+/* 仿用友/金蝶 签字行 */
+.fin-sign { display: flex; align-items: center; gap: 22px; background: #fff; border-top: 1px dashed #cdddf0; padding: 7px 14px; font-size: 12px; color: #34506f; }
+.fin-sign .sp { flex: 1; }
+.fin-sign b { color: #0a4a8f; }
+.fin-sign b.pend { color: #b0bccb; font-weight: 400; }
+.sim-tag { font-size: 11px; color: #6b86a8; border: 1px solid #cdddf0; border-radius: 3px; padding: 1px 8px; background: #f5f9fe; }
 .mini { width: 64px; border: 1px solid #bcd3ee; border-radius: 4px; padding: 1px 6px; font-size: 12px; }
 .mini.date { width: 96px; }
 table.vt { width: 100%; border-collapse: collapse; font-size: 12.5px; }

@@ -2,11 +2,15 @@
 // ★成本核算实训工作区（S6a 品种法）：题目+制造费用分配 → 完工/在产品划分(约当产量法) → 产品成本计算单+提交判分 → 完工成本结转。
 // 判分：确定性逐环节加权 + 隔离连环错（后端引擎），AI 不计分。结转走 S1 凭证引擎（借1405/贷5001）。
 import { ref, computed, reactive, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { accountingApi, costApi } from '@/modules/accounting'
 
 const session = useSessionStore()
+const route = useRoute()
+// S11 指派模式:教师指派的成本作业由「我的作业」startAssignment 建好账套+成本任务后,带 assignTask/setId 进来,加载底稿作答。
+const assigned = ref(false)
 const setId = ref<number | null>(session.accountSetId)
 const period = ref(session.period || '2026-06')
 const mode = ref<'PRACTICE' | 'EXAM'>(session.trainingMode)
@@ -17,7 +21,7 @@ const money = (n?: number | null) => (n ?? 0).toFixed(2)
 // 题目（品种法锚定算例，手工录入轨：业务数据给定，学生算分配/划分/成本）
 const basis = ref('LABOR_HOURS')               // S6b 制造费用分配标准（建题前可选）
 const wipMethod = ref('EQUIVALENT_UNITS')      // S6d 完工/在产品划分方法（建题前可选）
-const SAMPLE: costApi.CostTaskDto = {
+const SAMPLE = reactive<costApi.CostTaskDto>({
   period: period.value, title: '工业企业品种法成本核算', method: 'VARIETY', mode: mode.value,
   allocationBasis: 'LABOR_HOURS', wipMethod: 'EQUIVALENT_UNITS',
   totalOverhead: 40000,
@@ -25,7 +29,7 @@ const SAMPLE: costApi.CostTaskDto = {
     { name: '甲', completedQuantity: 800, wipQuantity: 400, materialCompletionRate: 1, processingCompletionRate: 0.5, directMaterial: 60000, directLabor: 18000, laborHours: 6000, machineHours: 3000, fixedWipCost: 28400, priorWipCost: 0 },
     { name: '乙', completedQuantity: 580, wipQuantity: 0, materialCompletionRate: 1, processingCompletionRate: 0, directMaterial: 30000, directLabor: 12000, laborHours: 4000, machineHours: 1000, fixedWipCost: 0, priorWipCost: 0 },
   ],
-}
+})
 const products = computed(() => SAMPLE.products)
 const basisLabel = computed(() => costApi.BASIS_LABEL[basis.value] ?? basis.value)
 const wipLabel = computed(() => costApi.WIP_METHOD_LABEL[wipMethod.value] ?? wipMethod.value)
@@ -118,7 +122,26 @@ async function collectLedger() {
   } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
 }
 
-onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId })
+onMounted(async () => {
+  if (session.accountSetId) setId.value = session.accountSetId
+  // S11 指派模式:带 assignTask/setId 进入 → 加载已建成本任务底稿,直接作答(不自助建题)。
+  const at = Number(route.query.assignTask), sid = Number(route.query.setId)
+  if (at && sid) {
+    busy.value = true
+    try {
+      setId.value = sid
+      const t = await costApi.getCostTask(sid, at)
+      Object.assign(SAMPLE, t)            // 覆盖题目数据(reactive,products/totalBase 随动)
+      basis.value = t.allocationBasis || basis.value
+      wipMethod.value = t.wipMethod || wipMethod.value
+      mode.value = t.mode === 'EXAM' ? 'EXAM' : 'PRACTICE'
+      taskId.value = at
+      assigned.value = true
+      // 按指派产品重建答题键(模板用 OVERHEAD:/FINISHED:/WIP:/UNIT: + 产品名)
+      ;(t.products ?? []).forEach(p => ['OVERHEAD', 'FINISHED', 'WIP', 'UNIT'].forEach(k => { ans[`${k}:${p.name}`] = null }))
+    } catch (e) { ElMessage.error(`加载指派作业失败:${String(e)}`) } finally { busy.value = false }
+  }
+})
 </script>
 
 <template>
@@ -129,6 +152,7 @@ onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId }
       <span class="pill">账套 #{{ setId ?? '—' }}</span>
       <span class="pill">任务 #{{ taskId ?? '—' }}</span>
       <span class="pill" :class="mode === 'EXAM' ? 'exam' : 'practice'">{{ mode === 'EXAM' ? '考核模式' : '练习模式' }}</span>
+      <span v-if="assigned" class="pill" style="background:#fde68a;color:#92400e;border:none">指派作业</span>
       <span class="sp" />
       <span class="pill">进度 {{ progress }}%</span>
       <select v-if="!taskId" v-model="basis" class="basis-sel" data-testid="basis-select">

@@ -1,0 +1,20 @@
+# 生产/容器 profile（S9e）：数据源连容器内 mysql 服务，密钥全走环境变量。
+# 由 docker-compose 以 SPRING_PROFILES_ACTIVE=prod 激活；本机直跑用 --spring.profiles.active=prod。
+server:
+  port: 8080                       # 容器内端口（compose 内网，nginx 反代 api:8080；不受本机 8080 保留段影响）
+spring:
+  datasource:
+    # 默认连 compose 的 mysql 服务；可用 DB_URL/DB_USER/DB_PASSWORD 覆盖。
+    url: ${DB_URL:jdbc:mysql://mysql:3306/finlab?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true&characterEncoding=utf8}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:finlab}
+  flyway:
+    enabled: true
+    baseline-on-migrate: true       # 兼容已存在的非空库；空库直接迁 V1..V30
+
+# jwt.secret / demo-password / assistant.crypto-key 继承 application.yml 的 ${ENV:default}——
+# 生产务必经环境变量覆盖（见 deploy/.env.example，红线：密钥勿用 dev 默认值）。
+finlab:
+  training:
+    exam-sweep:
+      enabled: ${FINLAB_EXAM_SWEEP_ENABLED:true}   # 生产默认开启考核超时硬截止（S9b-3）
