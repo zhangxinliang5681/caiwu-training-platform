@@ -123,3 +123,18 @@ pnpm --filter @finlab/web dev                           # 5173, 代理 /api→88
 bash scripts/verify.sh                                  # exit 0 = OK
 ```
 浏览器 http://localhost:5173 → 真 JWT 登录（种子账号 student/teacher/admin，口令 finlab123；id 固定 2023310101/1001/1）。
+
+---
+
+## 📅 留白功能排期（2026-06-18 立项 · 优先级 backlog）
+
+> S0–S11 主体已闭环。剩余留白按优先级排序、不绑定日期，逐条走 12 步流程。完整明细见 `docs/PRD/_backlog/roadmap-deferred.md`，速览见 `CLAUDE.md §12.1`。
+
+| 序 | 切片 | 名称 | 依赖 | 状态 |
+|----|------|------|------|------|
+| P1 | S6h | 成本结转两法（平行结转/定额比例） | 无 | ⬜ |
+| P2 | S7g | VAT 销项/进项账上取数（扩 COA 子科目 V33） | 无 | ⬜ |
+| P3 | S10-D | 真 LLM（国产）key 联调 + SSE 真流 + E2E | 国产 key | ⬜ |
+| P4 | S5b | 出纳银行对账 AI 诊断（消费 S10，不计分） | S10-D | ⬜ |
+
+**关键事实**：用户已具备**国产 LLM key**（DashScope/DeepSeek/Kimi 类，走 `OpenAiCompatLlmClient`）→ S10-D 解锁，不再阻塞；S5b 须待 S10-D（真 LLM 才有诊断价值，Mock 无意义）。Anthropic 真 key 可后补（适配器已就绪）。
