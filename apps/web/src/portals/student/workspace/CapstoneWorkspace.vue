@@ -9,6 +9,7 @@ import { useSessionStore } from '@/stores/session'
 import { capstoneApi } from '@/modules/capstone'
 import { trainingApi } from '@/modules/training'
 import { errMsg } from '@/shared/utils/apiError'
+import { useExitConfirm } from '@/shared/composables/useExitConfirm'
 
 const router = useRouter()
 const session = useSessionStore()
@@ -29,6 +30,7 @@ function saveActive(a: Active | null) {
 const cases = ref<capstoneApi.CapstoneCaseView[]>([])
 const detail = ref<capstoneApi.CapstoneCaseDetailView | null>(null)
 const active = ref<Active | null>(loadActive())
+useExitConfirm(() => !!active.value)
 const score = ref<capstoneApi.CompositeScoreView | null>(null)
 const industryLabel = capstoneApi.INDUSTRY_LABEL
 

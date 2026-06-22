@@ -10,6 +10,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/app/layouts/PortalLayout.vue'),
     children: [
       { path: '', component: () => import('@/portals/student/StudentHome.vue') },
+      { path: 'training', component: () => import('@/portals/student/StudentTraining.vue') },
       { path: 'workspace', component: () => import('@/portals/student/workspace/Workspace.vue') },
       { path: 'cashier', component: () => import('@/portals/student/workspace/CashierWorkspace.vue') },
       { path: 'cost', component: () => import('@/portals/student/workspace/CostWorkspace.vue') },

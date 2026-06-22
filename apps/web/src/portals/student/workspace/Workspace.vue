@@ -11,9 +11,11 @@ import VoucherEntry from './VoucherEntry.vue'
 import type { Acct } from './F7Dialog.vue'
 import { ChatPanel } from '@/modules/assistant'
 import { errMsg } from '@/shared/utils/apiError'
+import { useExitConfirm } from '@/shared/composables/useExitConfirm'
 
 const session = useSessionStore()
 const setId = ref<number | null>(session.accountSetId)
+useExitConfirm(() => !!setId.value)
 const period = ref(session.period || '2026-03')
 const mode = ref<'PRACTICE' | 'EXAM'>(session.trainingMode)
 const taskTitle = ref('实训工作区')
@@ -182,6 +184,16 @@ const money = (n?: number) => (n ?? 0).toFixed(2)
 const activityLabel: Record<string, string> = { OPERATING: '经营活动', INVESTING: '投资活动', FINANCING: '筹资活动' }
 
 onMounted(async () => {
+  // 自助进入（无账套、非任务驱动）→ 建一个练习账套，落在期初步，使「会计核算实训」可从实训工作区直接开练
+  if (!setId.value && !session.taskId && session.userId) {
+    try {
+      const r = await accountingApi.createAccountSet({ studentId: session.userId, caseId: 1, industry: 'MANUFACTURING', period: period.value })
+      setId.value = r!.id ?? null
+      mode.value = 'PRACTICE'
+      taskTitle.value = '会计核算实训（自主练习）'
+      session.setContext({ accountSetId: setId.value, period: period.value, taskId: null, trainingMode: 'PRACTICE' })
+    } catch (e) { ElMessage.error(errMsg(e)) }
+  }
   // 取当前任务标题/模式
   if (session.taskId) {
     try {

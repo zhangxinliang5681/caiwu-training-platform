@@ -6,4 +6,4 @@ package com.finlab.training.dto;
  */
 public record StudentTaskView(Long taskId, Long studentTaskId, String title, String industry, String mode,
                               String period, String status, Long accountSetId, Integer score,
-                              Integer durationMinutes) {}
+                              Integer durationMinutes, String description) {}

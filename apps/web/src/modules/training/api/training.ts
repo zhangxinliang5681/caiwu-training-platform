@@ -7,6 +7,7 @@ import { api } from '@/api/client'
 export interface PublishTaskBody {
   title: string; industry: string; difficulty: string; period: string; mode: string
   openAt?: string | null; closeAt?: string | null; durationMinutes?: number | null
+  description?: string | null   // 题目说明（学生操作时常驻可见）
 }
 
 const SESSION_KEY = 'finlab_session'
@@ -70,7 +71,7 @@ export async function exportTaskGrades(taskId: number) {
 export interface StudentTaskRow {
   taskId: number; studentTaskId: number | null; title: string; industry: string; mode: string
   period: string; status: string; accountSetId: number | null; score: number | null
-  durationMinutes: number | null
+  durationMinutes: number | null; description: string | null
 }
 
 /**

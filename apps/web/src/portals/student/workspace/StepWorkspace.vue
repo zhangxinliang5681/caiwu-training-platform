@@ -8,6 +8,8 @@ import { ElMessage } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { accountingApi, costApi } from '@/modules/accounting'
 import { errMsg } from '@/shared/utils/apiError'
+import { useExitConfirm } from '@/shared/composables/useExitConfirm'
+import { useExamCountdown } from '@/shared/composables/useExamCountdown'
 
 const session = useSessionStore()
 const setId = ref<number | null>(session.accountSetId)
@@ -16,6 +18,7 @@ const mode = ref<'PRACTICE' | 'EXAM'>(session.trainingMode)
 const method = ref<'SEQUENTIAL' | 'PARALLEL'>('SEQUENTIAL')
 const isParallel = computed(() => method.value === 'PARALLEL')
 const taskId = ref<number | null>(null)
+useExitConfirm(() => !!taskId.value)
 const busy = ref(false)
 const money = (n?: number | null) => (n ?? 0).toFixed(2)
 
@@ -87,6 +90,8 @@ async function submit() {
     ElMessage.success(`判分完成：${money(result.value.score)} 分`)
   } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
+
+const { remainText } = useExamCountdown(() => mode.value === 'EXAM' && !!taskId.value && !result.value, () => submit(), session.examDurationMinutes || 45)
 </script>
 
 <template>
@@ -96,6 +101,7 @@ async function submit() {
       <span class="pill">期间 {{ period }}</span>
       <span class="pill">账套 #{{ setId ?? '—' }}</span>
       <span class="pill" :class="mode === 'EXAM' ? 'exam' : 'practice'">{{ mode === 'EXAM' ? '考核模式' : '练习模式' }}</span>
+      <span v-if="mode === 'EXAM'" class="pill" style="background:#dc2626;color:#fff;border:none">⏱ {{ remainText }}</span>
       <span v-if="taskId" class="pill">{{ isParallel ? '平行结转法' : '逐步结转法' }}</span>
       <span class="sp" />
       <select v-if="!taskId" v-model="method" class="basis-sel" data-testid="step-method-select">

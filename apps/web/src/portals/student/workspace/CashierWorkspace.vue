@@ -7,12 +7,14 @@ import { ElMessage } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { accountingApi, cashierApi } from '@/modules/accounting'
 import { errMsg } from '@/shared/utils/apiError'
+import { useExitConfirm } from '@/shared/composables/useExitConfirm'
 
 const session = useSessionStore()
 const route = useRoute()
 const assigned = ref(false)   // S11 指派模式：教师指派的出纳作业（账套数据由编排器预置，学生对账+提交判分）
 const reconResult = ref<cashierApi.ReconSubmitView | null>(null)
 const setId = ref<number | null>(session.accountSetId)
+useExitConfirm(() => !!setId.value)
 const period = ref(session.period || '2026-06')
 const mode = ref<'PRACTICE' | 'EXAM'>(session.trainingMode)
 

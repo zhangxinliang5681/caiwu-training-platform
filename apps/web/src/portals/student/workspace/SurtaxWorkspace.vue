@@ -7,12 +7,15 @@ import { useSessionStore } from '@/stores/session'
 import { accountingApi } from '@/modules/accounting'
 import { taxApi } from '@/modules/tax'
 import { errMsg } from '@/shared/utils/apiError'
+import { useExitConfirm } from '@/shared/composables/useExitConfirm'
+import { useExamCountdown } from '@/shared/composables/useExamCountdown'
 
 const session = useSessionStore()
 const setId = ref<number | null>(session.accountSetId)
 const period = ref(session.period || '2026-06')
 const mode = ref<'PRACTICE' | 'EXAM'>(session.trainingMode)
 const taskId = ref<number | null>(null)
+useExitConfirm(() => !!taskId.value)
 const busy = ref(false)
 const money = (n?: number | null) => (n ?? 0).toFixed(2)
 
@@ -83,6 +86,8 @@ async function submit() {
   } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
+const { remainText } = useExamCountdown(() => mode.value === 'EXAM' && !!taskId.value && !result.value, () => submit(), session.examDurationMinutes || 45)
+
 async function doAccrue() {
   if (!taskId.value) { ElMessage.warning('请先建题'); return }
   busy.value = true
@@ -114,6 +119,7 @@ onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId }
       <span class="pill">账套 #{{ setId ?? '—' }}</span>
       <span class="pill">任务 #{{ taskId ?? '—' }}</span>
       <span class="pill" :class="mode === 'EXAM' ? 'exam' : 'practice'">{{ mode === 'EXAM' ? '考核模式' : '练习模式' }}</span>
+      <span v-if="mode === 'EXAM'" class="pill" style="background:#dc2626;color:#fff;border:none">⏱ {{ remainText }}</span>
       <span class="sp" />
       <span class="pill">进度 {{ progress }}%</span>
       <el-button v-if="!taskId" size="small" type="primary" @click="ensureSetAndTask">示例建题</el-button>

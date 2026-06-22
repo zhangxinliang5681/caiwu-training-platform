@@ -8,7 +8,7 @@ export const PORTALS: Record<Role, { title: string; menu: MenuItem[] }> = {
     title: '学生端',
     menu: [
       { path: '/student', title: '工作台', icon: '🏠' },
-      { path: '/student/workspace', title: '实训工作区', icon: '🧾' },
+      { path: '/student/training', title: '实训工作区', icon: '🧾' },
       { path: '/student/assignments', title: '我的作业', icon: '📌' },
       { path: '/student/scores', title: '我的成绩', icon: '📊' },
       { path: '/student/mistakes', title: '错题本', icon: '❗' },

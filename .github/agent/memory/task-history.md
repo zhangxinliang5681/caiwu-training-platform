@@ -6,6 +6,31 @@
 
 ## 任务记录
 
+### [TASK-065] 学生/教师端门户 UX 大改：工作台仪表盘 + 实训工作区(按岗位选题) + 考试模式 + 题目说明
+- **日期**：2026-06-22 ｜ **类型**：feat（前端门户 UX + 后端题目说明字段）｜ 用户多轮迭代反馈逐项落地
+- **背景**：承 TASK-060~064，用户对学生/教师门户连续提改进。本条汇总学生端工作台/实训工作区重构、选题流、考试模式、教师题目说明、上下文条收敛、两端工作台仪表盘。
+- **① 工作台/实训工作区拆分**：学生端「实训上下文」原全局常驻无意义→`PortalLayout` 加 `inWorkspace`(按 12 个工作区路由判断)，上下文/题目说明仅在工作区显示。**新建 `StudentTraining.vue`** 作"实训工作区"页(按岗位分类入口)，菜单 `/student/workspace`→`/student/training`、router 加 `training` 路由；工作台 `StudentHome` 瘦身为概览。岗位词表 PREPARER/AUDITOR/BOOKKEEPER/CASHIER/CHIEF(来自 IncompatibleDuties)，分 5 类(会计核算/出纳/税务办税/财务管理/综合)，「适合你的岗位」高亮 + 「只看我对应岗位」过滤。
+- **② 基础会计工作区自助建账**：`Workspace.vue` onMounted 无账套且非任务驱动时自助 `createAccountSet`(MANUFACTURING)，使"会计核算实训"可从实训工作区直接开练(原仅教师任务驱动)。
+- **③ 选题弹窗**(StudentTraining)：点「开始实训」弹「系统默认题目 + 教师发布题目」。系统默认→自助建题(可选练习/考试)；教师发布→会计取 `listStudentTasks`、纳税/成本/出纳取 `myAssignments`(按域)，startTask/startAssignment 进对应工作区。**考试模式开关仅作用于系统默认题**；教师题模式由发布时定(灰字标注澄清，承用户「考试关联哪些题目」追问)。
+- **④ 考试模式(正式化)**：选题选「考试模式」弹考试须知确认；`PortalLayout` 工作区顶部「题目说明信息条」EXAM 时红色正式样式 + 考试须知；各工作区 EXAM 隐藏标答(既有红线)。配合 TASK-064 倒计时。
+- **⑤ 题目说明(端到端+落库)**：后端 `training_task` 加 `description` 列(**Flyway V34**，已迁移生效)；`PublishTaskRequest`(9参+8参/5参兼容构造)/`StudentTaskView`(11字段)/`TrainingTaskPO`/`TrainingServiceImpl`(publish 落库+listStudentTasks 透出)全链路；前端 `training.ts`(PublishTaskBody/StudentTaskRow +description)、`TeacherTasks.vue` 发布表单加「题目说明」textarea、`session.ts` +`taskDescription`(persist)、StudentHome/StudentTraining 入口写入会话、`PortalLayout.currentDesc` 教师说明优先否则系统按类型标准说明。
+- **⑥ 离开实训确认**：新建 `shared/composables/useExitConfirm.ts`(onBeforeRouteLeave 弹确认)，应用全部 12 个工作区(谓词=taskId 或 setId 已开始)。
+- **⑦ 两端工作台仪表盘**：`StudentHome` = 欢迎+岗位 / 6 图标统计卡 / 完成进度条(+待考核/待交作业提醒) / 双栏(待办任务 + 学习概览 + 快捷实训)。`TeacherHome`(原仅 1 计数+3 按钮)→欢迎 / 4 统计卡(已发布/考核/域作业/累计提交) / 7 快捷功能卡 / 双栏(最近任务+最近域作业)，数据走 listTasks+listAssignments 无 N+1。
+- **变更文件**：后端 `finlab-training/{dto/PublishTaskRequest,dto/StudentTaskView,infra/TrainingTaskPO,TrainingServiceImpl}`、`db/migration/V34__training_task_description.sql`；前端新增 `portals/student/StudentTraining.vue`、`shared/composables/{useExitConfirm,useExamCountdown}.ts`；改 `app/{layouts/PortalLayout,menus,router/index}`、`stores/session`、`modules/training/api/training`、`portals/student/StudentHome`、`portals/teacher/{TeacherHome,TeacherTasks}`、12 个 workspace .vue。
+- **测试**：全反应堆 test-compile 绿；后端重打包 fat jar **Flyway 迁至 V34**(真实例 8888 重启验证)；前端 `pnpm build` 全绿。E2E 待隔离实跑。
+- **注意**：考试模式深度——会计工作区有完整倒计时+硬锁定，9 个自助工作区有倒计时+自动交卷(TASK-064)+隐藏标答；出纳/综合工作区结构特殊未接倒计时。系统默认题为前端内置样题(非后端题库)；题目说明教师轨已落库、自助轨用按类型标准说明。
+
+### [TASK-064] 学生自助实训工作区接入「考试倒计时 + 到点自动交卷」
+- **日期**：2026-06-22 ｜ **类型**：feat（前端考核体验 UX）｜ 用户「9 个自助工作区接入 useExamCountdown，到点自动交卷」
+- **背景**：已有 `shared/composables/useExamCountdown.ts`（active 谓词为真启倒计时，归零调 onTimeout 仅一次，返回 remain/remainText MM:SS，onUnmounted 内部 stop）。Workspace.vue 已自带倒计时不动。
+- **范围（改 9 个 .vue，均在 `portals/student/workspace/`）**：CostWorkspace、TaxWorkspace、CitWorkspace、IitWorkspace、SurtaxWorkspace、AnalysisWorkspace、AuxWorkspace、BatchWorkspace、StepWorkspace。
+- **统一三处改动**：① import `useExamCountdown`（9 文件均已有 useSessionStore + `const session`）；② 在 mode/result/taskId/submit 都定义之后加 `const { remainText } = useExamCountdown(() => mode.value === 'EXAM' && !!taskId.value && !result.value, () => submit(), session.examDurationMinutes || 45)`——9 文件判分结果 ref 全名 `result`、提交判分函数全名 `submit`（逐文件确认非套用）；③ taskbar 在「考核/练习模式」徽标旁加 `<span v-if="mode === 'EXAM'" class="pill" style="background:#dc2626;color:#fff;border:none">⏱ {{ remainText }}</span>`，沿用各文件已有 .pill 类。
+- **active 谓词守卫**：含 `!!taskId.value`（未建题不触发自动交卷）+ `!result.value`（判分后停表）。`session.examDurationMinutes`（number|null，默认 null→45）已存在于 stores/session.ts:19。
+- **跳过 2 个条件文件**：CashierWorkspace（有 mode 但判分走对账 reconResult、无单一 result，提交是 record/saveStatement 非无参 submit() 判分函数）；CapstoneWorkspace（无 mode ref，无 result，无 submit 判分——是案例编排页 publishAndStart/refreshScore）。二者均无「mode+result+无参提交判分」标准结构，按要求跳过。
+- **未改**：判分逻辑/接口/data-testid/其它模板/Workspace.vue 一律未动。
+- **测试**：`pnpm --filter @finlab/web build`（vue-tsc 全量类型检查 + vite build）**绿**（仅遗留无关 index chunk>500kB 告警）。
+- **未提交**（沿用多会话共享树范式）。
+
 ### [TASK-063] S6h 成本结转两法 接通闭环（承 TASK-059 域引擎）——定额比例法 + 平行结转分步法 全栈落库
 - **日期**：2026-06-22 ｜ **类型**：feat（白盒核算引擎落库，承 ADR-012 引擎双用范式，无新 ADR）｜ 用户「现在接通 S6h」
 - **背景**：TASK-059 只做了步7域核心（CostAccounting QUOTA_PROPORTION + StepCosting parallelCarryForward 纯 Java + 单测），TASK-060 审计确认两法"只在 domain+单测、未进 service/controller/DTO/迁移/前端、学生用不到无持久化"。本任务补齐 plumbing 做成可用且落库的闭环。

@@ -56,6 +56,7 @@ public class TrainingServiceImpl implements TrainingService {
         t.setOpenAt(req.openAt());                 // S9b-2 任务时间窗口（均可空=无约束）
         t.setCloseAt(req.closeAt());
         t.setDurationMinutes(req.durationMinutes());
+        t.setDescription(req.description());
         t.setCreatedAt(LocalDateTime.now());
         taskMapper.insert(t);
         return t.getId();
@@ -84,7 +85,7 @@ public class TrainingServiceImpl implements TrainingService {
                     st != null ? st.getStatus() : "NOT_STARTED",
                     st != null ? st.getAccountSetId() : null,
                     st != null ? st.getScore() : null,
-                    t.getDurationMinutes());
+                    t.getDurationMinutes(), t.getDescription());
         }).toList();
     }
 

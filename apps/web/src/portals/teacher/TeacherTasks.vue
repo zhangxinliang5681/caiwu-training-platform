@@ -10,6 +10,7 @@ const dialog = ref(false)
 const form = reactive({
   title: '', industry: 'MANUFACTURING', difficulty: '★★', period: '2026-03', mode: 'PRACTICE',
   openAt: '' as string, closeAt: '' as string, durationMinutes: null as number | null,
+  description: '' as string,
 })
 
 const industryLabel: Record<string, string> = { MANUFACTURING: '工业', COMMERCE: '商业', SERVICE: '服务业' }
@@ -25,10 +26,11 @@ async function submit() {
     period: form.period, mode: form.mode,
     openAt: form.openAt || null, closeAt: form.closeAt || null,
     durationMinutes: form.mode === 'EXAM' ? form.durationMinutes : null,
+    description: form.description.trim() || null,
   })
   ElMessage.success('已发布')
   dialog.value = false
-  form.title = ''; form.openAt = ''; form.closeAt = ''; form.durationMinutes = null
+  form.title = ''; form.openAt = ''; form.closeAt = ''; form.durationMinutes = null; form.description = ''
   load()
 }
 onMounted(load)
@@ -70,6 +72,10 @@ onMounted(load)
           </el-select>
         </el-form-item>
         <el-form-item label="难度"><el-input v-model="form.difficulty" /></el-form-item>
+        <el-form-item label="题目说明">
+          <el-input v-model="form.description" type="textarea" :rows="3"
+                    placeholder="学生进入实训后常驻可见，例：根据资料完成3月份建账、填制凭证、记账并编制报表。不填用系统按类型的标准说明。" />
+        </el-form-item>
         <el-form-item label="期间"><el-input v-model="form.period" placeholder="2026-03" /></el-form-item>
         <el-form-item label="模式">
           <el-radio-group v-model="form.mode">
