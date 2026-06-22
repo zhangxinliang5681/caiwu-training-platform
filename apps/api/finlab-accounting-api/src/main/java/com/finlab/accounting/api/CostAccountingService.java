@@ -55,10 +55,22 @@ public interface CostAccountingService {
     StepResultView stepStandardAnswer(Long taskId);
 
     /**
-     * 学生提交分步法作答做确定性判分（键义：TRANSFER:步、FINISHED:步、WIP:步、UNIT:步、FINISHED_GOODS、FINISHED_UNIT）。
-     * 幂等同 submit。
+     * 学生提交分步法作答做确定性判分。判分键随结转法而定：
+     * 逐步结转 TRANSFER:步/FINISHED:步/WIP:步/UNIT:步 + FINISHED_GOODS/FINISHED_UNIT；
+     * 平行结转 STEP_FINISHED:步/STEP_WIP:步 + FINISHED_GOODS/FINISHED_UNIT。幂等同 submit。
      */
     SubmitResultView submitStep(Long taskId, Map<String, BigDecimal> answer, String idempotencyKey);
+
+    // —— S6h 平行结转分步法 ——
+
+    /**
+     * 引擎算平行结转分步法标准答案（各步计入产成品份额：材料层/加工层/合计 + 留存广义在产品；
+     * 平行汇总产成品总成本/单位成本 + 逐环节标准值）。仅用于 method=PARALLEL 的任务。
+     */
+    ParallelResultView parallelStepStandardAnswer(Long taskId);
+
+    /** 教师出题预览（平行结转分步法）：直接按步骤参数算各步份额与产成品成本，不建账不落库。 */
+    ParallelResultView previewParallelStepStandardAnswer(StepTaskDto dto);
 
     // —— 教师出题：标准答案预览（引擎算，不建账、不落库） ——
 
@@ -102,6 +114,14 @@ public interface CostAccountingService {
     /** 分步法标准答案视图：各步明细 + 产成品总成本/单位成本 + 逐环节标准值。 */
     record StepResultView(List<StepStepView> steps, Money finishedGoodsCost, Money finishedUnitCost,
                           Map<String, BigDecimal> expectedAnswers) {}
+
+    /** 平行结转法单步份额：本步费用计入产成品的材料层/加工层/合计份额 + 留存广义在产品成本。 */
+    record ParallelStepView(String name, Money toFinishedMaterial, Money toFinishedProcessing,
+                            Money toFinishedShare, Money broadWipCost) {}
+
+    /** 平行结转法标准答案视图：各步份额明细 + 平行汇总产成品总成本/单位成本 + 逐环节标准值。 */
+    record ParallelResultView(List<ParallelStepView> steps, Money finishedGoodsCost, Money finishedUnitCost,
+                              Map<String, BigDecimal> expectedAnswers) {}
 
     /** 单辅助车间分配结果：分给各基本受益单位金额 + 差异（仅计划成本法非零）。 */
     record AuxAllocationView(String auxName, Map<String, Money> toBasic, Money variance) {}

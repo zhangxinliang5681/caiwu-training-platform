@@ -41,7 +41,7 @@ watch([roleFilter, resultFilter], load)
 watch(kw, () => { clearTimeout(kwTimer); kwTimer = setTimeout(load, 300) })
 
 // 日期区间在前端按 createdAt 过滤
-const rows = computed(() => {
+const filtered = computed<AuditLogView[]>(() => {
   if (!dateRange.value) return logs.value
   const [start, end] = dateRange.value
   return logs.value.filter(r => {
@@ -49,6 +49,13 @@ const rows = computed(() => {
     return d >= start.slice(0, 10) && d <= end.slice(0, 10)
   })
 })
+
+// 前端内存分页
+const page = ref(1)
+const pageSize = 20
+const paged = computed<AuditLogView[]>(() => filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+// 任一过滤条件变化 → 回到第一页
+watch([kw, roleFilter, resultFilter, dateRange], () => { page.value = 1 })
 
 function fmtTime(s?: string) { return s ? s.replace('T', ' ').slice(0, 19) : '' }
 function roleLabel(r?: string) { return r ? (ROLE_LABEL[r] ?? r) : '—' }
@@ -87,7 +94,7 @@ onMounted(load)
       <el-button type="primary" :loading="loading" @click="load">刷新</el-button>
     </div>
 
-    <el-table :data="rows" stripe v-loading="loading">
+    <el-table :data="paged" stripe v-loading="loading">
       <el-table-column label="时间" width="170"><template #default="{ row }">{{ fmtTime(row.createdAt) }}</template></el-table-column>
       <el-table-column prop="username" label="操作人" width="130" />
       <el-table-column label="角色" width="90">
@@ -103,7 +110,9 @@ onMounted(load)
       <el-table-column prop="ip" label="IP" width="130" />
       <template #empty>暂无操作日志</template>
     </el-table>
-    <p class="foot">共 {{ rows.length }} 条 · 按操作人 / 角色 / 结果 / 日期检索（最近 200 条）</p>
+    <el-pagination v-model:current-page="page" :page-size="pageSize" :total="filtered.length"
+      layout="prev, pager, next, total" style="margin-top:12px;justify-content:flex-end" />
+    <p class="foot">共 {{ filtered.length }} 条 · 按操作人 / 角色 / 结果 / 日期检索（最近 200 条）</p>
   </el-card>
 </template>
 

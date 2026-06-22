@@ -5,6 +5,7 @@ import { ref, reactive, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { accountingApi, costApi } from '@/modules/accounting'
+import { errMsg } from '@/shared/utils/apiError'
 
 const session = useSessionStore()
 const setId = ref<number | null>(session.accountSetId)
@@ -53,7 +54,7 @@ async function ensureSetAndTask() {
     })
     taskId.value = t.id
     ElMessage.success(`题目已就绪（分批法 · 任务 #${t.id}）`)
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 async function submit() {
@@ -65,7 +66,7 @@ async function submit() {
     result.value = await costApi.submitCostAnswer(setId.value!, taskId.value, payload, crypto.randomUUID())
     if (mode.value === 'PRACTICE') standard.value = await costApi.costStandardAnswer(setId.value!, taskId.value)
     ElMessage.success(`判分完成：${money(result.value.score)} 分`)
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 </script>
 
@@ -125,7 +126,7 @@ async function submit() {
           </label>
         </div>
         <div class="op-foot">
-          <el-button type="primary" size="small" :disabled="!taskId" @click="submit">提交判分</el-button>
+          <el-button type="primary" size="small" :disabled="!taskId" :title="!taskId ? '请先点上方「示例建题」' : ''" @click="submit">提交判分</el-button>
           <span v-if="result" class="score">得分 <b>{{ money(result.score) }}</b> / 100（{{ result.earnedWeight }}/{{ result.totalWeight }} 项）</span>
         </div>
 

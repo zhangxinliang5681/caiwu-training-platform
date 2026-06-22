@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { accountingApi, costApi } from '@/modules/accounting'
+import { errMsg } from '@/shared/utils/apiError'
 
 const session = useSessionStore()
 const route = useRoute()
@@ -26,8 +27,10 @@ const SAMPLE = reactive<costApi.CostTaskDto>({
   allocationBasis: 'LABOR_HOURS', wipMethod: 'EQUIVALENT_UNITS',
   totalOverhead: 40000,
   products: [
-    { name: '甲', completedQuantity: 800, wipQuantity: 400, materialCompletionRate: 1, processingCompletionRate: 0.5, directMaterial: 60000, directLabor: 18000, laborHours: 6000, machineHours: 3000, fixedWipCost: 28400, priorWipCost: 0 },
-    { name: '乙', completedQuantity: 580, wipQuantity: 0, materialCompletionRate: 1, processingCompletionRate: 0, directMaterial: 30000, directLabor: 12000, laborHours: 4000, machineHours: 1000, fixedWipCost: 0, priorWipCost: 0 },
+    { name: '甲', completedQuantity: 800, wipQuantity: 400, materialCompletionRate: 1, processingCompletionRate: 0.5, directMaterial: 60000, directLabor: 18000, laborHours: 6000, machineHours: 3000, fixedWipCost: 28400, priorWipCost: 0,
+      completedQuotaMaterial: 800, wipQuotaMaterial: 200, completedQuotaHours: 800, wipQuotaHours: 100 },
+    { name: '乙', completedQuantity: 580, wipQuantity: 0, materialCompletionRate: 1, processingCompletionRate: 0, directMaterial: 30000, directLabor: 12000, laborHours: 4000, machineHours: 1000, fixedWipCost: 0, priorWipCost: 0,
+      completedQuotaMaterial: 580, wipQuotaMaterial: 0, completedQuotaHours: 580, wipQuotaHours: 0 },
   ],
 })
 const products = computed(() => SAMPLE.products)
@@ -87,7 +90,7 @@ async function ensureSetAndTask() {
     const t = await costApi.createCostTask(setId.value!, { ...SAMPLE, period: period.value, mode: mode.value, allocationBasis: basis.value, wipMethod: wipMethod.value })
     taskId.value = t.id
     ElMessage.success(`题目已就绪（任务 #${t.id}）`)
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 async function submit() {
@@ -99,7 +102,8 @@ async function submit() {
     result.value = await costApi.submitCostAnswer(setId.value!, taskId.value, payload, crypto.randomUUID())
     if (mode.value === 'PRACTICE') standard.value = await costApi.costStandardAnswer(setId.value!, taskId.value)
     ElMessage.success(`判分完成：${money(result.value.score)} 分`)
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+    if (cur.value < steps.length - 1) cur.value++
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 async function doCarry() {
@@ -108,7 +112,7 @@ async function doCarry() {
   try {
     carry.value = await costApi.carryForwardCost(setId.value!, taskId.value, crypto.randomUUID())
     ElMessage.success(carry.value.alreadyCarried ? '已结转（幂等返回原凭证）' : `结转完成，凭证 #${carry.value.voucherId}`)
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 // S6g 账上取数轨：从已记账账簿读 5101 制造费用 / 5001 生产成本 本期借方发生额（归集额），
@@ -119,7 +123,7 @@ async function collectLedger() {
   try {
     ledger.value = await costApi.ledgerCollect(setId.value, period.value)
     ElMessage.success(`账上取数：制造费用 ${money(ledger.value.overheadCollected)} · 生产成本 ${money(ledger.value.productionCollected)}`)
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 onMounted(async () => {
@@ -139,7 +143,7 @@ onMounted(async () => {
       assigned.value = true
       // 按指派产品重建答题键(模板用 OVERHEAD:/FINISHED:/WIP:/UNIT: + 产品名)
       ;(t.products ?? []).forEach(p => ['OVERHEAD', 'FINISHED', 'WIP', 'UNIT'].forEach(k => { ans[`${k}:${p.name}`] = null }))
-    } catch (e) { ElMessage.error(`加载指派作业失败:${String(e)}`) } finally { busy.value = false }
+    } catch (e) { ElMessage.error(`加载指派作业失败:${errMsg(e)}`) } finally { busy.value = false }
   }
 })
 </script>
@@ -168,6 +172,7 @@ onMounted(async () => {
         <option value="NOT_COUNT">不计在产品</option>
         <option value="MATERIAL_ONLY">在产品按所耗原材料</option>
         <option value="FIXED_WIP">在产品按固定成本</option>
+        <option value="QUOTA_PROPORTION">定额比例法</option>
       </select>
       <span v-else class="pill">划分 {{ wipLabel }}</span>
       <el-button v-if="!taskId" size="small" type="primary" @click="ensureSetAndTask">示例建题</el-button>
@@ -213,6 +218,21 @@ onMounted(async () => {
             <b v-else>{{ money(p.fixedWipCost) }}</b>
           </div>
         </template>
+        <template v-if="wipMethod === 'QUOTA_PROPORTION'">
+          <h5>定额（材料按定额材料、加工费按定额工时分配）</h5>
+          <table class="vt mini">
+            <thead><tr><th>产品</th><th>完工定额材料</th><th>在产定额材料</th><th>完工定额工时</th><th>在产定额工时</th></tr></thead>
+            <tbody>
+              <tr v-for="p in products" :key="'q' + p.name">
+                <td class="c">{{ p.name }}</td>
+                <td><input v-if="!taskId" v-model.number="p.completedQuotaMaterial" type="number" class="mini-ipt" :data-testid="`qcm-${p.name}`" /><b v-else>{{ p.completedQuotaMaterial }}</b></td>
+                <td><input v-if="!taskId" v-model.number="p.wipQuotaMaterial" type="number" class="mini-ipt" :data-testid="`qwm-${p.name}`" /><b v-else>{{ p.wipQuotaMaterial }}</b></td>
+                <td><input v-if="!taskId" v-model.number="p.completedQuotaHours" type="number" class="mini-ipt" :data-testid="`qch-${p.name}`" /><b v-else>{{ p.completedQuotaHours }}</b></td>
+                <td><input v-if="!taskId" v-model.number="p.wipQuotaHours" type="number" class="mini-ipt" :data-testid="`qwh-${p.name}`" /><b v-else>{{ p.wipQuotaHours }}</b></td>
+              </tr>
+            </tbody>
+          </table>
+        </template>
       </aside>
       <div v-else class="pane-l-collapsed" @click="matOpen = true">»</div>
 
@@ -239,7 +259,7 @@ onMounted(async () => {
 
         <!-- 步骤2 完工/在产品划分 -->
         <section v-show="steps[cur].key === 'split'">
-          <div class="op-h">约当产量法：完工产品成本 + 月末在产品成本（在产品按完工程度折约当产量）</div>
+          <div class="op-h">{{ wipLabel }}：完工产品成本 + 月末在产品成本（{{ wipMethod === 'QUOTA_PROPORTION' ? '材料按定额材料、加工费按定额工时分配' : '在产品按完工程度折约当产量' }}）</div>
           <table class="vt">
             <thead><tr><th>产品</th><th>完工产品成本</th><th>月末在产品成本</th><th v-if="result">判分</th></tr></thead>
             <tbody>
@@ -275,7 +295,7 @@ onMounted(async () => {
             </label>
           </div>
           <div class="op-foot">
-            <el-button type="primary" size="small" :disabled="!taskId" @click="submit">提交判分</el-button>
+            <el-button type="primary" size="small" :disabled="!taskId" :title="!taskId ? '请先点上方「示例建题」' : ''" @click="submit">提交判分</el-button>
             <span v-if="result" class="score">得分 <b>{{ money(result.score) }}</b> / 100（{{ result.earnedWeight }}/{{ result.totalWeight }} 环节）</span>
           </div>
 
@@ -302,7 +322,7 @@ onMounted(async () => {
           <div class="op-h">完工产品成本结转（走凭证引擎过账）</div>
           <p class="legend">结转分录：<b>借 库存商品(1405)</b> / <b>贷 生产成本(5001)</b>，金额 = 完工产品成本合计。已结转再点为幂等返回原凭证。</p>
           <div class="op-foot">
-            <el-button type="primary" size="small" :disabled="!taskId" @click="doCarry">完工成本结转过账</el-button>
+            <el-button type="primary" size="small" :disabled="!taskId" :title="!taskId ? '请先点上方「示例建题」' : ''" @click="doCarry">完工成本结转过账</el-button>
             <span v-if="carry" class="score">凭证 #{{ carry.voucherId }} · 金额 {{ money(carry.amount) }}{{ carry.alreadyCarried ? '（幂等）' : '' }}</span>
           </div>
           <table v-if="carry" class="vt" style="margin-top:10px;max-width:460px">

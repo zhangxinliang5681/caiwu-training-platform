@@ -2,13 +2,14 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { catalogApi } from '@/modules/accounting'
+import { errMsg } from '@/shared/utils/apiError'
 
 const router = useRouter()
 const setCount = ref<number | null>(null)
 const err = ref('')
 
 onMounted(async () => {
-  try { setCount.value = (await catalogApi.listAccountSets()).length } catch (e) { err.value = String(e) }
+  try { setCount.value = (await catalogApi.listAccountSets()).length } catch (e) { err.value = errMsg(e) }
 })
 </script>
 

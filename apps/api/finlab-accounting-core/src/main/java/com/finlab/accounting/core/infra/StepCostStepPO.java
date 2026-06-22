@@ -21,6 +21,8 @@ public class StepCostStepPO {
     private BigDecimal completedQuantity;
     private BigDecimal wipQuantity;
     private BigDecimal wipCompletionRate;
+    private BigDecimal broadWipMaterialEquiv;     // S6h 平行结转法：本步广义在产品材料层约当
+    private BigDecimal broadWipProcessingEquiv;   // S6h 平行结转法：本步广义在产品加工层约当
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -44,4 +46,8 @@ public class StepCostStepPO {
     public void setWipQuantity(BigDecimal wipQuantity) { this.wipQuantity = wipQuantity; }
     public BigDecimal getWipCompletionRate() { return wipCompletionRate; }
     public void setWipCompletionRate(BigDecimal wipCompletionRate) { this.wipCompletionRate = wipCompletionRate; }
+    public BigDecimal getBroadWipMaterialEquiv() { return broadWipMaterialEquiv; }
+    public void setBroadWipMaterialEquiv(BigDecimal v) { this.broadWipMaterialEquiv = v; }
+    public BigDecimal getBroadWipProcessingEquiv() { return broadWipProcessingEquiv; }
+    public void setBroadWipProcessingEquiv(BigDecimal v) { this.broadWipProcessingEquiv = v; }
 }

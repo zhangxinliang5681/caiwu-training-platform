@@ -4,6 +4,7 @@
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { costApi } from '@/modules/accounting'
+import { errMsg } from '@/shared/utils/apiError'
 
 const method = ref<'VARIETY' | 'BATCH' | 'STEP'>('VARIETY')
 const busy = ref(false)
@@ -44,7 +45,7 @@ async function computeStandard() {
       })
     }
     ElMessage.success('标准答案已由引擎算出，请复核')
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 </script>
 

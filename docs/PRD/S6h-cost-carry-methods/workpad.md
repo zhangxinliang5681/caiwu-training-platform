@@ -18,13 +18,12 @@
   - `StepCosting` +`parallelCarryForward`/`ParallelStep`/`ParallelStepResult`/`ParallelResult` +`shareToFinished` +校验。
   - 单测：CostAccountingTest +3（定额比例法 主算例守恒/零定额/负定额）；StepCostingTest +3（平行汇总守恒/无在产/校验）。
   - **验证**：`mvn -o -pl finlab-accounting-core -am test` 全 47 单测绿，无回归。
-- [ ] **步 5 OpenAPI**：CostTaskDto/Product DTO 加定额字段；平行结转法入参（步骤+广义在产品约当+产成品产量）契约。
-- [ ] **步 6 DB**：Flyway **V33**——cost_product 加定额列（完工/在产品 定额材料、定额工时）；平行结转步骤存储（新表或复用 step 表加列）。
-- [ ] **步 7 剩余 服务层**：`CostAccountingServiceImpl` 接 method=QUOTA_PROPORTION 透传定额字段；平行结转法建题/算标答/判分编排（含 ParallelResult→判分键映射，承隔离连环错范式）；结转走凭证引擎。
-- [ ] **步 8 类型同步**：openapi → api-client（裸 fetch 范式可跳生成）。
-- [ ] **步 4/9 前端**：CostWorkspace 方法下拉加两法 + 定额/平行结转输入区。
-- [ ] **步 10 E2E**：Playwright `*-closure` 覆盖两法（隔离实例范式）。
-- [ ] **步 11/12 复核 + Act**：§7 十问 + 记忆回写。
+- [x] **步 5 OpenAPI(契约)**（TASK-063）：`CostProductDto` +4 定额字段(+11 参兼容构造)；`StepDto` +2 广义在产品约当(+7 参兼容)；`StepTaskDto` +method+finishedGoodsQuantity(+4 参兼容)；`CostAccountingService` 加 `ParallelStepView`/`ParallelResultView`+`parallelStepStandardAnswer`/`previewParallelStepStandardAnswer`。
+- [x] **步 6 DB**（TASK-063）：Flyway **V33**(`V33__cost_carry_methods.sql`)——cost_task_product +4 定额列；step_cost_task +method+finished_goods_quantity；step_cost_step +2 约当列。全 ALTER 加列、向后兼容。
+- [x] **步 7 剩余 服务层**（TASK-063）：`CostAccountingServiceImpl` createTask/buildCase(PO/DTO) 串定额(QUOTA_PROPORTION 复用 compute/判分)；createStepTask/stepStandard/submitStep 按 method 分支；`parallelExpected`(STEP_FINISHED:步/STEP_WIP:步+FINISHED_GOODS/FINISHED_UNIT) 隔离连环错；`StepCostingController` +parallel-standard-answer。定额比例法走品种法既有 carry-forward 过账；平行结转法判分不过账(同逐步法)。
+- [x] **步 8/9 前端**（TASK-063）：`cost.ts` 加字段类型/ParallelResultView/parallelStandardAnswer/parallelLineLabel；`StepWorkspace` 结转法下拉(逐步/平行)+平行输入/精讲；`CostWorkspace` wip 下拉加定额比例法+定额输入区。裸 fetch 跳 SDK 生成。
+- [ ] **步 10 E2E**：Playwright 覆盖两法（隔离实例范式）——**待隔离实跑**(共享 8888 早于 V33/新端点；后端 CostAccountingIT 真库 8/8 已覆盖两法全链路)。
+- [x] **步 7 验证 + 步 12 Act**（TASK-063）：`CostAccountingIT` 真库 8/8(含两法锚定数)；全反应堆 mvn test + ArchUnit 11/11 绿；前端 build 绿；记忆/CLAUDE.md/workpad 回写。
 
-## 下一步
-从「步 5/6」起：先定 DTO + Flyway V33 的字段，再接服务层。平行结转法判分映射需设计 ParallelResult 的判分键（建议 STEP_FINISHED:步名 / FG_COST / FG_UNIT）。
+## 状态
+**S6h 全栈闭环就位**（TASK-063）。仅剩步 10 Playwright E2E 待隔离实例实跑（守"重启需协调"）。

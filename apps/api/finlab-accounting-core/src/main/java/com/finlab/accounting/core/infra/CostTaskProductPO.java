@@ -25,6 +25,10 @@ public class CostTaskProductPO {
     private BigDecimal machineHours;
     private BigDecimal fixedWipCost;
     private BigDecimal priorWipCost;
+    private BigDecimal completedQuotaMaterial;
+    private BigDecimal wipQuotaMaterial;
+    private BigDecimal completedQuotaHours;
+    private BigDecimal wipQuotaHours;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -56,4 +60,12 @@ public class CostTaskProductPO {
     public void setFixedWipCost(BigDecimal fixedWipCost) { this.fixedWipCost = fixedWipCost; }
     public BigDecimal getPriorWipCost() { return priorWipCost; }
     public void setPriorWipCost(BigDecimal priorWipCost) { this.priorWipCost = priorWipCost; }
+    public BigDecimal getCompletedQuotaMaterial() { return completedQuotaMaterial; }
+    public void setCompletedQuotaMaterial(BigDecimal v) { this.completedQuotaMaterial = v; }
+    public BigDecimal getWipQuotaMaterial() { return wipQuotaMaterial; }
+    public void setWipQuotaMaterial(BigDecimal v) { this.wipQuotaMaterial = v; }
+    public BigDecimal getCompletedQuotaHours() { return completedQuotaHours; }
+    public void setCompletedQuotaHours(BigDecimal v) { this.completedQuotaHours = v; }
+    public BigDecimal getWipQuotaHours() { return wipQuotaHours; }
+    public void setWipQuotaHours(BigDecimal v) { this.wipQuotaHours = v; }
 }

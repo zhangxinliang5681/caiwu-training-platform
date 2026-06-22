@@ -8,6 +8,7 @@ import { ElMessage } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { capstoneApi } from '@/modules/capstone'
 import { trainingApi } from '@/modules/training'
+import { errMsg } from '@/shared/utils/apiError'
 
 const router = useRouter()
 const session = useSessionStore()
@@ -46,7 +47,7 @@ async function loadCases() {
   try {
     cases.value = await capstoneApi.listCapstoneCases()
     if (cases.value.length === 0) ElMessage.info('暂无综合案例（教师/种子预置后出现）')
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 async function openCase(c: capstoneApi.CapstoneCaseView) {
@@ -54,7 +55,7 @@ async function openCase(c: capstoneApi.CapstoneCaseView) {
   try {
     detail.value = await capstoneApi.capstoneCaseDetail(c.id)
     cur.value = 1
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 // 发布会计环节 → 建账套 → 进会计工作区逐笔做账。
@@ -75,7 +76,7 @@ async function publishAndStart() {
     score.value = null
     ElMessage.success(`已发布会计环节并建账（账套 #${set!.id}），进入工作区做账`)
     router.push('/student/workspace')
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 // 学生做账提交后回来查综合成绩：从待做实训里按 accountingTaskId 匹配出 studentTaskId，
@@ -89,7 +90,7 @@ async function refreshScore() {
     if (!row?.studentTaskId) { ElMessage.info('未找到会计环节作答记录，请先在工作区开始做账'); return }
     score.value = await capstoneApi.capstoneScore(active.value.caseId, row.studentTaskId, session.accountSetId)
     cur.value = 3
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 onMounted(loadCases)

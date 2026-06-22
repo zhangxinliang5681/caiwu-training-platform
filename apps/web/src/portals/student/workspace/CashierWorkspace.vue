@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { accountingApi, cashierApi } from '@/modules/accounting'
+import { errMsg } from '@/shared/utils/apiError'
 
 const session = useSessionStore()
 const route = useRoute()
@@ -41,7 +42,7 @@ async function ensureSet() {
     session.setContext({ accountSetId: id, period: period.value })
     ElMessage.success('示例账套已建账并激活（银行存款期初 100,000）')
     await reloadJournals()
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 // —— 收付录入 ——
@@ -60,7 +61,7 @@ async function record() {
     ElMessage.success('收付单已登记')
     form.value.summary = ''; form.value.amount = null
     await reloadJournals()
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 // —— 出纳日记账（三栏）+ 账账核对 ——
@@ -96,7 +97,7 @@ async function saveStatement() {
       })),
     })
     ElMessage.success('银行对账单已保存')
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 // —— 对账 + 余额调节表 ——
@@ -117,7 +118,7 @@ async function doReconcile() {
   try {
     recon.value = await cashierApi.reconcile(setId.value, period.value)
     ElMessage.success(recon.value.balanced ? '对账完成，调节表已调平 ✓' : `调节表未平，差额 ${money(recon.value.difference)}`)
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 // S11 指派模式：提交对账判分（按学生数据 vs 标准答案确定性比对，需先对账）。
@@ -127,7 +128,7 @@ async function doGrade() {
   try {
     reconResult.value = await cashierApi.gradeReconciliation(setId.value, period.value, crypto.randomUUID())
     ElMessage.success(`对账判分完成：${money(reconResult.value.score)} 分`)
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 onMounted(async () => {

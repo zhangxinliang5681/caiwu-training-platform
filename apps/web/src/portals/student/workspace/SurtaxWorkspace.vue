@@ -6,6 +6,7 @@ import { ElMessage } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { accountingApi } from '@/modules/accounting'
 import { taxApi } from '@/modules/tax'
+import { errMsg } from '@/shared/utils/apiError'
 
 const session = useSessionStore()
 const setId = ref<number | null>(session.accountSetId)
@@ -66,7 +67,7 @@ async function ensureSetAndTask() {
     const t = await taxApi.createSurtaxTask(setId.value!, { ...SAMPLE, period: period.value, mode: mode.value })
     taskId.value = t.id
     ElMessage.success(`题目已就绪（任务 #${t.id}）`)
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 async function submit() {
@@ -78,7 +79,8 @@ async function submit() {
     result.value = await taxApi.submitSurtaxAnswer(setId.value!, taskId.value, payload, crypto.randomUUID())
     if (mode.value === 'PRACTICE') standard.value = await taxApi.surtaxStandardAnswer(setId.value!, taskId.value)
     ElMessage.success(`判分完成：${money(result.value.score)} 分`)
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+    if (cur.value < steps.length - 1) cur.value++
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 async function doAccrue() {
@@ -88,7 +90,7 @@ async function doAccrue() {
     accrual.value = await taxApi.accrueSurtax(setId.value!, taskId.value, crypto.randomUUID())
     if (accrual.value.nothingToPost) ElMessage.info('合计为 0，无需计提')
     else ElMessage.success(accrual.value.already ? '已计提（幂等返回原凭证）' : `计提完成，凭证 #${accrual.value.voucherId}`)
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 async function doPay() {
@@ -98,7 +100,7 @@ async function doPay() {
     payment.value = await taxApi.paySurtaxTax(setId.value!, taskId.value, crypto.randomUUID())
     if (payment.value.nothingToPost) ElMessage.info('合计为 0，无需缴款')
     else ElMessage.success(payment.value.already ? '已缴款（幂等返回原凭证）' : `缴款完成，凭证 #${payment.value.voucherId}`)
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId })
@@ -157,7 +159,7 @@ onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId }
             </tbody>
           </table>
           <div class="op-foot">
-            <el-button type="primary" size="small" :disabled="!taskId" @click="submit">提交判分</el-button>
+            <el-button type="primary" size="small" :disabled="!taskId" :title="!taskId ? '请先点上方「示例建题」' : ''" @click="submit">提交判分</el-button>
             <span v-if="result" class="score">得分 <b>{{ money(result.score) }}</b> / 100（{{ result.earnedWeight }}/{{ result.totalWeight }} 环节）</span>
           </div>
 
@@ -178,7 +180,7 @@ onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId }
           <div class="op-h">计提附加税费（走凭证引擎过账）</div>
           <p class="legend">计提分录：<b>借 税金及附加(6403)</b> / <b>贷 应交税费(2221)</b>，金额 = 附加税费合计。已计提再点为幂等返回原凭证。</p>
           <div class="op-foot">
-            <el-button type="primary" size="small" :disabled="!taskId" @click="doAccrue">计提过账</el-button>
+            <el-button type="primary" size="small" :disabled="!taskId" :title="!taskId ? '请先点上方「示例建题」' : ''" @click="doAccrue">计提过账</el-button>
             <span v-if="accrual && !accrual.nothingToPost" class="score">凭证 #{{ accrual.voucherId }} · 金额 {{ money(accrual.amount) }}{{ accrual.already ? '（幂等）' : '' }}</span>
           </div>
           <table v-if="accrual && !accrual.nothingToPost" class="vt" style="margin-top:10px;max-width:460px">
@@ -195,7 +197,7 @@ onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId }
           <div class="op-h">缴纳附加税费（走凭证引擎过账）</div>
           <p class="legend">缴款分录：<b>借 应交税费(2221)</b> / <b>贷 银行存款(1002)</b>，金额 = 附加税费合计；现金类科目须挂现金流量项目 <b>C06 支付的各项税费</b>。已缴款再点为幂等返回原凭证。</p>
           <div class="op-foot">
-            <el-button type="primary" size="small" :disabled="!taskId" @click="doPay">缴款过账完税</el-button>
+            <el-button type="primary" size="small" :disabled="!taskId" :title="!taskId ? '请先点上方「示例建题」' : ''" @click="doPay">缴款过账完税</el-button>
             <span v-if="payment && !payment.nothingToPost" class="score">凭证 #{{ payment.voucherId }} · 金额 {{ money(payment.amount) }} · {{ taxApi.FILING_STATUS_LABEL[payment.filingStatus] }}{{ payment.already ? '（幂等）' : '' }}</span>
           </div>
           <table v-if="payment && !payment.nothingToPost" class="vt" style="margin-top:10px;max-width:520px">

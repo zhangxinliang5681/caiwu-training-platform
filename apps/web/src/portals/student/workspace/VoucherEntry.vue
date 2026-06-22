@@ -6,6 +6,7 @@ import { accountingApi, catalogApi } from '@/modules/accounting'
 import { rmbUpper } from '@/shared/utils/rmb'
 import { useSessionStore } from '@/stores/session'
 import F7Dialog, { type Acct } from './F7Dialog.vue'
+import { errMsg } from '@/shared/utils/apiError'
 
 const session = useSessionStore()
 
@@ -80,7 +81,7 @@ async function save() {
     voucherNo.value += 1
     entries.value = [blank(), blank()]
     emit('posted')
-  } catch (e) { ElMessage.error(String(e)) } finally { posting.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { posting.value = false }
 }
 </script>
 

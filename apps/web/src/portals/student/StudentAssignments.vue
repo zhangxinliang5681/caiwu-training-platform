@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { assignmentApi } from '@/modules/assignment'
+import { errMsg } from '@/shared/utils/apiError'
 
 const router = useRouter()
 const session = useSessionStore()
@@ -19,7 +20,7 @@ const DOMAIN_ROUTE: Record<string, string> = { TAX: '/student/tax', COST: '/stud
 async function load() {
   loading.value = true
   try { rows.value = await assignmentApi.myAssignments() }
-  catch (e) { ElMessage.error(String(e)) } finally { loading.value = false }
+  catch (e) { ElMessage.error(errMsg(e)) } finally { loading.value = false }
 }
 
 async function enter(row: assignmentApi.StudentAssignmentView) {
@@ -34,7 +35,7 @@ async function enter(row: assignmentApi.StudentAssignmentView) {
     })
     ElMessage.success(`进入${domainLabel[row.domain]}作业（账套 #${s.accountSetId}）`)
     router.push(`${route}?assignTask=${s.domainTaskId}&setId=${s.accountSetId}`)
-  } catch (e) { ElMessage.error(String(e)) } finally { loading.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { loading.value = false }
 }
 
 onMounted(load)

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { catalogApi } from '@/modules/accounting'
+import { errMsg } from '@/shared/utils/apiError'
 
 const tab = ref('coa')
 const industry = ref('MANUFACTURING')
@@ -14,10 +15,10 @@ const elementLabel: Record<string, string> = {
 const activityLabel: Record<string, string> = { OPERATING: '经营', INVESTING: '投资', FINANCING: '筹资' }
 
 async function loadCoa() {
-  try { coa.value = await catalogApi.coaTemplates(industry.value) } catch (e) { err.value = String(e) }
+  try { coa.value = await catalogApi.coaTemplates(industry.value) } catch (e) { err.value = errMsg(e) }
 }
 async function loadCf() {
-  try { cf.value = await catalogApi.cashFlowItems() } catch (e) { err.value = String(e) }
+  try { cf.value = await catalogApi.cashFlowItems() } catch (e) { err.value = errMsg(e) }
 }
 onMounted(() => { loadCoa(); loadCf() })
 </script>

@@ -1,14 +1,34 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { teachingApi, type TaskStatsView } from '@/modules/teaching'
 import { assistantApi } from '@/modules/assistant'
+import { errMsg } from '@/shared/utils/apiError'
 
 type Row = Awaited<ReturnType<typeof teachingApi.progress>>[number]
 const rows = ref<Row[]>([])
 const loading = ref(false)
 const stats = ref<TaskStatsView | null>(null)
 const industryLabel: Record<string, string> = { MANUFACTURING: '工业', COMMERCE: '商业', SERVICE: '服务业' }
+
+// —— 前端关键字搜索 + 内存分页 ——
+const kw = ref('')
+const page = ref(1)
+const pageSize = 10
+const filtered = computed<Row[]>(() => {
+  const q = kw.value.trim().toLowerCase()
+  if (!q) return rows.value
+  return rows.value.filter(r => {
+    const hay = [
+      r.title,
+      industryLabel[r.industry ?? ''] ?? r.industry,
+      r.mode === 'EXAM' ? '考核' : '练习',
+    ].map(v => String(v ?? '').toLowerCase()).join(' ')
+    return hay.includes(q)
+  })
+})
+const paged = computed<Row[]>(() => filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+watch(kw, () => { page.value = 1 })
 
 // —— AI 学情分析（BizClaw，纯参考）——
 const analysis = ref('')
@@ -28,7 +48,7 @@ async function load() {
 }
 async function view(row: Row) {
   analysis.value = ''
-  try { stats.value = await teachingApi.taskStats(row.taskId!) } catch (e) { ElMessage.error(String(e)) }
+  try { stats.value = await teachingApi.taskStats(row.taskId!) } catch (e) { ElMessage.error(errMsg(e)) }
 }
 const maxBucket = () => Math.max(1, ...(stats.value?.distribution ?? []).map(b => b.count ?? 0))
 onMounted(load)
@@ -41,7 +61,10 @@ onMounted(load)
         <b>进度看板</b>
         <el-button size="small" style="float:right" @click="load">刷新</el-button>
       </template>
-      <el-table :data="rows" stripe @row-click="view">
+      <div style="margin-bottom:12px">
+        <el-input v-model="kw" clearable placeholder="搜索 实训任务/行业/模式" style="width:220px" />
+      </div>
+      <el-table :data="paged" stripe @row-click="view">
         <el-table-column prop="title" label="实训任务" min-width="200" />
         <el-table-column label="行业" width="80"><template #default="{ row }">{{ industryLabel[row.industry] ?? row.industry }}</template></el-table-column>
         <el-table-column label="模式" width="80"><template #default="{ row }"><el-tag size="small" :type="row.mode === 'EXAM' ? 'danger' : 'warning'">{{ row.mode === 'EXAM' ? '考核' : '练习' }}</el-tag></template></el-table-column>
@@ -50,6 +73,8 @@ onMounted(load)
         <el-table-column label="平均分" width="90"><template #default="{ row }">{{ row.avgScore ?? '—' }}</template></el-table-column>
         <el-table-column label="操作" width="110"><template #default="{ row }"><el-button size="small" @click.stop="view(row)">查看统计</el-button></template></el-table-column>
       </el-table>
+      <el-pagination v-model:current-page="page" :page-size="pageSize" :total="filtered.length"
+        layout="prev, pager, next, total" style="margin-top:12px;justify-content:flex-end" />
       <el-empty v-if="!loading && rows.length === 0" description="暂无任务（发布后出现）" />
     </el-card>
 

@@ -132,6 +132,10 @@ public class CostAccountingServiceImpl implements CostAccountingService {
             po.setMachineHours(p.machineHours());
             po.setFixedWipCost(p.fixedWipCost() == null ? null : p.fixedWipCost().value());
             po.setPriorWipCost(p.priorWipCost() == null ? null : p.priorWipCost().value());
+            po.setCompletedQuotaMaterial(nz(p.completedQuotaMaterial()));
+            po.setWipQuotaMaterial(nz(p.wipQuotaMaterial()));
+            po.setCompletedQuotaHours(nz(p.completedQuotaHours()));
+            po.setWipQuotaHours(nz(p.wipQuotaHours()));
             productMapper.insert(po);
         }
         return task.getId();
@@ -434,9 +438,11 @@ public class CostAccountingServiceImpl implements CostAccountingService {
     public Long createStepTask(Long accountSetId, StepTaskDto dto) {
         if (dto.steps() == null || dto.steps().isEmpty())
             throw new BusinessException("STEP_CASE_INVALID", "分步法至少需要一个生产步骤");
-        // 建题即用引擎校验参数合法（负费用/负产量/完工度越界等），不合法快速失败
+        boolean parallel = isParallelMethod(dto.method());
+        // 建题即用对应引擎校验参数合法（负费用/负产量/完工度越界/广义在产品约当负等），不合法快速失败
         try {
-            StepCosting.sequentialCarryForward(buildSteps(dto.steps()));
+            if (parallel) StepCosting.parallelCarryForward(buildParallelSteps(dto.steps()), nz(dto.finishedGoodsQuantity()));
+            else StepCosting.sequentialCarryForward(buildSteps(dto.steps()));
         } catch (IllegalArgumentException ex) {
             throw new BusinessException("STEP_CASE_INVALID", ex.getMessage());
         }
@@ -447,6 +453,8 @@ public class CostAccountingServiceImpl implements CostAccountingService {
         task.setPeriod(dto.period());
         task.setTitle(dto.title());
         task.setMode(dto.mode() == null ? "PRACTICE" : dto.mode());
+        task.setMethod(parallel ? "PARALLEL" : "SEQUENTIAL");
+        task.setFinishedGoodsQuantity(parallel ? nz(dto.finishedGoodsQuantity()) : null);
         task.setStatus("OPEN");
         task.setCreatedAt(LocalDateTime.now());
         stepTaskMapper.insert(task);
@@ -461,17 +469,30 @@ public class CostAccountingServiceImpl implements CostAccountingService {
             po.setDirectMaterial(s.directMaterial().value());
             po.setDirectLabor(s.directLabor().value());
             po.setManufacturingOverhead(s.manufacturingOverhead().value());
-            po.setCompletedQuantity(s.completedQuantity());
+            po.setCompletedQuantity(s.completedQuantity() == null ? BigDecimal.ZERO : s.completedQuantity());
             po.setWipQuantity(s.wipQuantity() == null ? BigDecimal.ZERO : s.wipQuantity());
             po.setWipCompletionRate(s.wipCompletionRate() == null ? BigDecimal.ONE : s.wipCompletionRate());
+            po.setBroadWipMaterialEquiv(nz(s.broadWipMaterialEquiv()));
+            po.setBroadWipProcessingEquiv(nz(s.broadWipProcessingEquiv()));
             stepStepMapper.insert(po);
         }
         return task.getId();
     }
 
+    private static boolean isParallelMethod(String method) {
+        return "PARALLEL".equalsIgnoreCase(method);
+    }
+
+    private static boolean isParallel(StepCostTaskPO task) {
+        return "PARALLEL".equalsIgnoreCase(task.getMethod());
+    }
+
     @Override
     public StepResultView stepStandardAnswer(Long taskId) {
-        return toStepResultView(StepCosting.sequentialCarryForward(buildStepList(requireStepTask(taskId))));
+        StepCostTaskPO task = requireStepTask(taskId);
+        if (isParallel(task))
+            throw new BusinessException("STEP_CASE_INVALID", "平行结转法请用平行结转标准答案接口");
+        return toStepResultView(StepCosting.sequentialCarryForward(buildStepList(task)));
     }
 
     @Override
@@ -532,9 +553,11 @@ public class CostAccountingServiceImpl implements CostAccountingService {
     }
 
     private List<CostAccountingGrading.StandardLine> stepStandard(StepCostTaskPO task) {
-        StepCosting.Result r = StepCosting.sequentialCarryForward(buildStepList(task));
+        Map<String, BigDecimal> expected = isParallel(task)
+                ? parallelExpected(StepCosting.parallelCarryForward(buildParallelStepList(task), pfq(task)))
+                : stepExpected(StepCosting.sequentialCarryForward(buildStepList(task)));
         List<CostAccountingGrading.StandardLine> lines = new ArrayList<>();
-        stepExpected(r).forEach((k, v) -> lines.add(new CostAccountingGrading.StandardLine(k, v, 1)));
+        expected.forEach((k, v) -> lines.add(new CostAccountingGrading.StandardLine(k, v, 1)));
         return lines;
     }
 
@@ -584,6 +607,73 @@ public class CostAccountingServiceImpl implements CostAccountingService {
             domain.add(new StepCosting.Step(s.name(), s.directMaterial(), s.directLabor(), s.manufacturingOverhead(),
                     s.completedQuantity(), s.wipQuantity() == null ? BigDecimal.ZERO : s.wipQuantity(),
                     s.wipCompletionRate() == null ? BigDecimal.ONE : s.wipCompletionRate()));
+        return domain;
+    }
+
+    // —— S6h 平行结转分步法 ——
+
+    @Override
+    public ParallelResultView parallelStepStandardAnswer(Long taskId) {
+        StepCostTaskPO task = requireStepTask(taskId);
+        if (!isParallel(task))
+            throw new BusinessException("STEP_CASE_INVALID", "逐步结转法请用逐步结转标准答案接口");
+        return toParallelResultView(StepCosting.parallelCarryForward(buildParallelStepList(task), pfq(task)));
+    }
+
+    @Override
+    public ParallelResultView previewParallelStepStandardAnswer(StepTaskDto dto) {
+        if (dto.steps() == null || dto.steps().isEmpty())
+            throw new BusinessException("STEP_CASE_INVALID", "平行结转法至少需要一个生产步骤");
+        try {
+            return toParallelResultView(StepCosting.parallelCarryForward(
+                    buildParallelSteps(dto.steps()), nz(dto.finishedGoodsQuantity())));
+        } catch (IllegalArgumentException ex) {
+            throw new BusinessException("STEP_CASE_INVALID", ex.getMessage());
+        }
+    }
+
+    /** 平行结转法产成品产量（任务级，空回退 0）。 */
+    private static BigDecimal pfq(StepCostTaskPO task) {
+        return nz(task.getFinishedGoodsQuantity());
+    }
+
+    private static ParallelResultView toParallelResultView(StepCosting.ParallelResult r) {
+        List<ParallelStepView> steps = new ArrayList<>();
+        for (StepCosting.ParallelStepResult s : r.steps())
+            steps.add(new ParallelStepView(s.name(), s.toFinishedMaterial(), s.toFinishedProcessing(),
+                    s.toFinishedShare(), s.broadWipCost()));
+        return new ParallelResultView(steps, r.finishedGoodsCost(), r.finishedUnitCost(), parallelExpected(r));
+    }
+
+    /** 平行结转法标准答案展开为 键→值：逐步 STEP_FINISHED/STEP_WIP + 产成品 FINISHED_GOODS/FINISHED_UNIT。 */
+    private static Map<String, BigDecimal> parallelExpected(StepCosting.ParallelResult r) {
+        Map<String, BigDecimal> m = new LinkedHashMap<>();
+        for (StepCosting.ParallelStepResult s : r.steps()) {
+            m.put("STEP_FINISHED:" + s.name(), s.toFinishedShare().value());
+            m.put("STEP_WIP:" + s.name(), s.broadWipCost().value());
+        }
+        m.put("FINISHED_GOODS", r.finishedGoodsCost().value());
+        m.put("FINISHED_UNIT", r.finishedUnitCost().value());
+        return m;
+    }
+
+    private List<StepCosting.ParallelStep> buildParallelStepList(StepCostTaskPO task) {
+        List<StepCostStepPO> steps = stepStepMapper.selectList(Wrappers.<StepCostStepPO>lambdaQuery()
+                .eq(StepCostStepPO::getTaskId, task.getId())
+                .orderByAsc(StepCostStepPO::getSeq).orderByAsc(StepCostStepPO::getId));
+        List<StepCosting.ParallelStep> domain = new ArrayList<>();
+        for (StepCostStepPO p : steps)
+            domain.add(new StepCosting.ParallelStep(p.getName(), new Money(p.getDirectMaterial()),
+                    new Money(p.getDirectLabor()), new Money(p.getManufacturingOverhead()),
+                    nz(p.getBroadWipMaterialEquiv()), nz(p.getBroadWipProcessingEquiv())));
+        return domain;
+    }
+
+    private List<StepCosting.ParallelStep> buildParallelSteps(List<StepDto> steps) {
+        List<StepCosting.ParallelStep> domain = new ArrayList<>();
+        for (StepDto s : steps)
+            domain.add(new StepCosting.ParallelStep(s.name(), s.directMaterial(), s.directLabor(),
+                    s.manufacturingOverhead(), nz(s.broadWipMaterialEquiv()), nz(s.broadWipProcessingEquiv())));
         return domain;
     }
 
@@ -646,6 +736,9 @@ public class CostAccountingServiceImpl implements CostAccountingService {
         return task;
     }
 
+    /** null 安全：缺省取 0（定额/广义在产品约当列在非对应方法下不参与计算）。 */
+    private static BigDecimal nz(BigDecimal v) { return v == null ? BigDecimal.ZERO : v; }
+
     private CostAccounting.CostCase buildCase(CostTaskPO task) {
         AllocationBasis basis = AllocationBasis.of(task.getAllocationBasis());
         WipValuationMethod wip = WipValuationMethod.of(task.getWipMethod());
@@ -662,7 +755,9 @@ public class CostAccountingServiceImpl implements CostAccountingService {
                     p.getMaterialCompletionRate(), p.getProcessingCompletionRate(),
                     new Money(p.getDirectMaterial()), new Money(p.getDirectLabor()), base,
                     new Money(p.getFixedWipCost() == null ? BigDecimal.ZERO : p.getFixedWipCost()),
-                    new Money(p.getPriorWipCost() == null ? BigDecimal.ZERO : p.getPriorWipCost())));
+                    new Money(p.getPriorWipCost() == null ? BigDecimal.ZERO : p.getPriorWipCost()),
+                    nz(p.getCompletedQuotaMaterial()), nz(p.getWipQuotaMaterial()),
+                    nz(p.getCompletedQuotaHours()), nz(p.getWipQuotaHours())));
         }
         return new CostAccounting.CostCase(domain, new Money(task.getTotalOverhead()), wip);
     }
@@ -680,7 +775,9 @@ public class CostAccountingServiceImpl implements CostAccountingService {
                     p.materialCompletionRate(), p.processingCompletionRate(),
                     p.directMaterial(), p.directLabor(), base,
                     p.fixedWipCost() == null ? Money.ZERO : p.fixedWipCost(),
-                    p.priorWipCost() == null ? Money.ZERO : p.priorWipCost()));
+                    p.priorWipCost() == null ? Money.ZERO : p.priorWipCost(),
+                    nz(p.completedQuotaMaterial()), nz(p.wipQuotaMaterial()),
+                    nz(p.completedQuotaHours()), nz(p.wipQuotaHours())));
         }
         return new CostAccounting.CostCase(domain, totalOverhead, wip);
     }

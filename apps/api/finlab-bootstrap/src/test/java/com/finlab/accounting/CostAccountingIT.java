@@ -6,6 +6,8 @@ import com.finlab.accounting.api.CostAccountingService;
 import com.finlab.accounting.api.ReportingService;
 import com.finlab.accounting.api.dto.CostProductDto;
 import com.finlab.accounting.api.dto.CostTaskDto;
+import com.finlab.accounting.api.dto.StepDto;
+import com.finlab.accounting.api.dto.StepTaskDto;
 import com.finlab.accounting.core.infra.CostSubmissionMapper;
 import com.finlab.accounting.core.infra.CostSubmissionPO;
 import com.finlab.common.Money;
@@ -184,5 +186,65 @@ class CostAccountingIT {
         var again = costService.carryForward(taskId, "carry-2");
         assertTrue(again.alreadyCarried());
         assertEquals(c.voucherId(), again.voucherId());
+    }
+
+    @Test
+    void S6h_定额比例法_落库_标答_判分_结转() {
+        long set = buildActiveSet(66L);
+        // 甲：材料60000/人工18000/制造费用24000；定额材料 完工600/在产200；定额工时 完工900/在产100
+        // → 完工 45000+16200+21600=82800、在产 19200、单价 103.5（同 CostAccountingTest 锚定）
+        var jia = new CostProductDto("甲", new BigDecimal("800"), new BigDecimal("200"),
+                BigDecimal.ZERO, BigDecimal.ZERO,
+                Money.of("60000"), Money.of("18000"), new BigDecimal("900"), BigDecimal.ZERO, Money.of(0), Money.of(0),
+                new BigDecimal("600"), new BigDecimal("200"), new BigDecimal("900"), new BigDecimal("100"));
+        Long taskId = costService.createTask(set, new CostTaskDto(P, "定额比例法成本核算", "VARIETY", "PRACTICE",
+                "LABOR_HOURS", "QUOTA_PROPORTION", Money.of("24000"), List.of(jia)));
+
+        var r = costService.standardAnswer(taskId);
+        assertEquals(0, r.expectedAnswers().get("FINISHED:甲").compareTo(new BigDecimal("82800")), "完工=45000+16200+21600");
+        assertEquals(0, r.expectedAnswers().get("WIP:甲").compareTo(new BigDecimal("19200")), "在产=15000+1800+2400");
+        assertEquals(0, r.expectedAnswers().get("UNIT:甲").compareTo(new BigDecimal("103.5")), "82800/800");
+        assertEquals(0, r.carryForwardAmount().value().compareTo(new BigDecimal("82800")));
+
+        // 全对满分 + 结转真过账
+        var full = costService.submit(taskId, new HashMap<>(r.expectedAnswers()), "q-full");
+        assertEquals(0, full.score().compareTo(new BigDecimal("100.00")));
+        var c = costService.carryForward(taskId, "q-carry");
+        assertEquals(0, c.amount().value().compareTo(new BigDecimal("82800")));
+        var tb = reportingService.trialBalance(set, P);
+        Money goods = tb.rows().stream().filter(row -> row.accountCode().equals("1405"))
+                .map(ReportingService.TrialBalanceRow::closing).findFirst().orElse(Money.ZERO);
+        assertEquals(0, goods.value().compareTo(new BigDecimal("82800")), "库存商品期末反映定额比例法结转");
+    }
+
+    @Test
+    void S6h_平行结转分步法_落库_标答_判分() {
+        long set = buildActiveSet(67L);
+        // 产成品 100 件。车间一 材料30000/加工12000，广义在产品约当 材料20/加工10 → 份额35909.09
+        // 车间二 加工9000，广义在产品约当 加工5 → 份额8571.43；平行汇总产成品 44480.52、单价 444.81（同 StepCostingTest 锚定）
+        var s1 = new StepDto("车间一", Money.of("30000"), Money.of("8000"), Money.of("4000"),
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE, new BigDecimal("20"), new BigDecimal("10"));
+        var s2 = new StepDto("车间二", Money.of("0"), Money.of("6000"), Money.of("3000"),
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ZERO, new BigDecimal("5"));
+        Long taskId = costService.createStepTask(set, new StepTaskDto(P, "平行结转分步法", "PRACTICE",
+                List.of(s1, s2), "PARALLEL", new BigDecimal("100")));
+
+        var r = costService.parallelStepStandardAnswer(taskId);
+        assertEquals(0, r.expectedAnswers().get("STEP_FINISHED:车间一").compareTo(new BigDecimal("35909.09")), "车间一份额");
+        assertEquals(0, r.expectedAnswers().get("STEP_FINISHED:车间二").compareTo(new BigDecimal("8571.43")), "车间二份额");
+        assertEquals(0, r.expectedAnswers().get("FINISHED_GOODS").compareTo(new BigDecimal("44480.52")), "平行汇总产成品总成本");
+        assertEquals(0, r.expectedAnswers().get("FINISHED_UNIT").compareTo(new BigDecimal("444.81")), "44480.52/100");
+        // 逐步结转标准答案接口应拒绝平行结转任务（守方法隔离）
+        assertThrows(RuntimeException.class, () -> costService.stepStandardAnswer(taskId));
+
+        // 全对满分 + 隔离连环错（错一项只丢该项）
+        var full = costService.submitStep(taskId, new HashMap<>(r.expectedAnswers()), "p-full");
+        assertEquals(0, full.score().compareTo(new BigDecimal("100.00")));
+        Map<String, BigDecimal> wrong = new HashMap<>(r.expectedAnswers());
+        wrong.put("FINISHED_UNIT", new BigDecimal("999"));
+        var partial = costService.submitStep(taskId, wrong, "p-wrong");
+        assertTrue(partial.score().compareTo(new BigDecimal("100.00")) < 0, "错一项不满分");
+        assertTrue(partial.lines().stream().anyMatch(l -> l.key().equals("STEP_FINISHED:车间一") && l.status().equals("CORRECT")),
+                "隔离连环错：其余项仍判对");
     }
 }

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { trainingApi } from '@/modules/training'
+import { errMsg } from '@/shared/utils/apiError'
 
 const router = useRouter()
 const session = useSessionStore()
@@ -31,7 +32,7 @@ async function enter(row: Row) {
     })
     ElMessage.success(`进入实训（账套 #${r!.id}）`)
     router.push('/student/workspace')
-  } catch (e) { ElMessage.error(String(e)) }
+  } catch (e) { ElMessage.error(errMsg(e)) }
 }
 onMounted(load)
 </script>

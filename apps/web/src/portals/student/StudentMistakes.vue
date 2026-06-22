@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { trainingApi } from '@/modules/training'
 import { gradingApi, type LineResultView } from '@/modules/grading'
+import { errMsg } from '@/shared/utils/apiError'
 
 const loading = ref(false)
 interface MistakeRow extends LineResultView { taskTitle: string }
@@ -23,7 +24,7 @@ async function load() {
       (results[i]?.lines ?? [])
         .filter(l => l.status !== 'CORRECT')
         .map(l => ({ ...l, taskTitle: t.title ?? '' })))
-  } catch (e) { ElMessage.error(String(e)) } finally { loading.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { loading.value = false }
 }
 onMounted(load)
 </script>

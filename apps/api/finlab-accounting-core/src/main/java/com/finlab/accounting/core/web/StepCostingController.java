@@ -1,6 +1,7 @@
 package com.finlab.accounting.core.web;
 
 import com.finlab.accounting.api.CostAccountingService;
+import com.finlab.accounting.api.CostAccountingService.ParallelResultView;
 import com.finlab.accounting.api.CostAccountingService.StepResultView;
 import com.finlab.accounting.api.CostAccountingService.SubmitResultView;
 import com.finlab.accounting.api.dto.IdResponse;
@@ -30,10 +31,16 @@ public class StepCostingController {
         return new IdResponse(costService.createStepTask(setId, dto));
     }
 
-    /** 分步法标准答案（逐步明细 + 产成品总成本/单位成本 + 逐环节标准值）。 */
+    /** 分步法（逐步结转法）标准答案（逐步明细 + 产成品总成本/单位成本 + 逐环节标准值）。 */
     @GetMapping("/{taskId}/standard-answer")
     public StepResultView standardAnswer(@PathVariable Long setId, @PathVariable Long taskId) {
         return costService.stepStandardAnswer(taskId);
+    }
+
+    /** S6h 平行结转分步法标准答案（各步计入产成品份额 + 留存广义在产品 + 产成品总成本/单位成本 + 逐环节标准值）。 */
+    @GetMapping("/{taskId}/parallel-standard-answer")
+    public ParallelResultView parallelStandardAnswer(@PathVariable Long setId, @PathVariable Long taskId) {
+        return costService.parallelStepStandardAnswer(taskId);
     }
 
     /** 学生提交分步法作答判分（键义：TRANSFER:步、FINISHED:步、WIP:步、UNIT:步、FINISHED_GOODS、FINISHED_UNIT）。 */

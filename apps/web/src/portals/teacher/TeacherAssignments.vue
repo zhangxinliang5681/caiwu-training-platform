@@ -3,6 +3,7 @@
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { assignmentApi } from '@/modules/assignment'
+import { errMsg } from '@/shared/utils/apiError'
 
 const busy = ref(false)
 const list = ref<assignmentApi.AssignmentView[]>([])
@@ -12,7 +13,7 @@ const statusLabel = assignmentApi.ASSIGN_STATUS_LABEL
 async function load() {
   busy.value = true
   try { list.value = await assignmentApi.listAssignments() }
-  catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 // ---- 发布表单 ----
@@ -90,14 +91,14 @@ async function publish() {
     })
     ElMessage.success(`已发布${domainLabel[domain.value] ?? domain.value}作业（#${r.id}）`)
     await load()
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 async function remove(a: assignmentApi.AssignmentView) {
   try { await ElMessageBox.confirm(`删除作业「${a.title}」？（软删）`, '删除确认', { type: 'warning' }) } catch { return }
   busy.value = true
   try { await assignmentApi.deleteAssignment(a.id); ElMessage.success('已删除'); await load() }
-  catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 // ---- 批改看板 ----
@@ -110,7 +111,7 @@ async function openBoard(a: assignmentApi.AssignmentView) {
     board.value = await assignmentApi.assignmentSubmissions(a.id)
     boardTitle.value = a.title
     boardOpen.value = true
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 onMounted(load)

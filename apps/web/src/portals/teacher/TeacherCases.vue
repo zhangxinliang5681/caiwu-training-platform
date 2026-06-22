@@ -2,6 +2,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { teachingApi, type CreateCaseRequest } from '@/modules/teaching'
+import { errMsg } from '@/shared/utils/apiError'
 
 type Case = Awaited<ReturnType<typeof teachingApi.listCases>>[number]
 const cases = ref<Case[]>([])
@@ -37,13 +38,13 @@ async function save() {
   }
   saving.value = true
   try { await teachingApi.createCase(body); ElMessage.success('案例已保存'); dialog.value = false; load() }
-  catch (e) { ElMessage.error(String(e)) } finally { saving.value = false }
+  catch (e) { ElMessage.error(errMsg(e)) } finally { saving.value = false }
 }
 async function publish(row: Case) {
   try {
     const r = await teachingApi.publishCase(row.id!)
     ElMessage.success(`已发布为实训任务 #${r?.id}（标准答案随发布生效）`)
-  } catch (e) { ElMessage.error(String(e)) }
+  } catch (e) { ElMessage.error(errMsg(e)) }
 }
 onMounted(load)
 </script>

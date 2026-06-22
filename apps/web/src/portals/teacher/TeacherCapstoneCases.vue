@@ -4,6 +4,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { capstoneApi } from '@/modules/capstone'
+import { errMsg } from '@/shared/utils/apiError'
 
 const busy = ref(false)
 const cases = ref<capstoneApi.CapstoneCaseView[]>([])
@@ -13,7 +14,7 @@ const money = (n?: number | null) => (n ?? 0).toFixed(2)
 async function load() {
   busy.value = true
   try { cases.value = await capstoneApi.listAuthoringCases() }
-  catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 // ---- 新建表单 ----
@@ -60,7 +61,7 @@ async function submit() {
     const r = await capstoneApi.createCapstoneCase(body)
     ElMessage.success(`综合案例已创建（#${r.id}）`)
     await load()
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 async function remove(c: capstoneApi.CapstoneCaseView) {
@@ -69,7 +70,7 @@ async function remove(c: capstoneApi.CapstoneCaseView) {
   } catch { return }
   busy.value = true
   try { await capstoneApi.deleteCapstoneCase(c.id); ElMessage.success('已删除'); await load() }
-  catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 onMounted(load)

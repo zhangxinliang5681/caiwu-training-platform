@@ -6,6 +6,49 @@
 
 ## 任务记录
 
+### [TASK-063] S6h 成本结转两法 接通闭环（承 TASK-059 域引擎）——定额比例法 + 平行结转分步法 全栈落库
+- **日期**：2026-06-22 ｜ **类型**：feat（白盒核算引擎落库，承 ADR-012 引擎双用范式，无新 ADR）｜ 用户「现在接通 S6h」
+- **背景**：TASK-059 只做了步7域核心（CostAccounting QUOTA_PROPORTION + StepCosting parallelCarryForward 纯 Java + 单测），TASK-060 审计确认两法"只在 domain+单测、未进 service/controller/DTO/迁移/前端、学生用不到无持久化"。本任务补齐 plumbing 做成可用且落库的闭环。
+- **定额比例法（复用 compute/判分，零口径漂移）**：①`CostProductDto` +4 定额字段(completedQuotaMaterial/wipQuotaMaterial/completedQuotaHours/wipQuotaHours)+**11 参向后兼容构造**(保 IT/AssignmentService 旧调用)。②`CostTaskProductPO` +4 列+getter/setter。③`createTask` 落 4 定额字段、两处 `buildCase`(PO/DTO) 用 14 参 `CostProduct` 串定额(`nz` null→0)。判分键与品种法同(FINISHED/WIP/UNIT:产品)，UI 复用。wipMethod="QUOTA_PROPORTION" 即触发。
+- **平行结转分步法（结果形态不同，新判分键映射）**：①`StepDto` +2 广义在产品约当(broadWipMaterialEquiv/broadWipProcessingEquiv)+7 参兼容构造；`StepTaskDto` +method(SEQUENTIAL/PARALLEL)+finishedGoodsQuantity+4 参兼容构造。②`StepCostTaskPO` +method+finished_goods_quantity；`StepCostStepPO` +2 约当列。③契约加 `ParallelStepView`/`ParallelResultView` + `parallelStepStandardAnswer`/`previewParallelStepStandardAnswer`。④`createStepTask` 按 method 分支(对应引擎校验+存)；`submitStep` 判分键随 method 自动分支(`stepStandard` 内判 isParallel→`parallelExpected` STEP_FINISHED/STEP_WIP:步 + FINISHED_GOODS/FINISHED_UNIT)，**SubmitResultView 通用键值故 submit/controller 无须改**；`stepStandardAnswer` 守卫拒平行(反之亦然)。⑤`StepCostingController` +`/{taskId}/parallel-standard-answer`。
+- **Flyway V33**(`V33__cost_carry_methods.sql`)：cost_task_product +4 定额列(DECIMAL 18,4 DEFAULT 0)；step_cost_task +method(DEFAULT 'SEQUENTIAL')+finished_goods_quantity；step_cost_step +2 约当列。**全 ALTER 加列、向后兼容旧数据**(旧任务=逐步结转/0 定额)。
+- **前端**：`modules/accounting/api/cost.ts` 加定额/平行字段类型+ParallelResultView+`parallelStandardAnswer`端点+`parallelLineLabel`+WIP_METHOD_LABEL 加定额比例法。`StepWorkspace.vue` 加结转法下拉(逐步/平行)+平行样例+平行输入区(STEP_FINISHED/STEP_WIP)+平行标准答案精讲；`CostWorkspace.vue` wip 下拉加定额比例法+定额输入区(完工/在产 定额材料/工时)+split 步标题随法动态。
+- **变更文件**：api `CostProductDto/StepDto/StepTaskDto/CostAccountingService`；core `CostTaskProductPO/StepCostTaskPO/StepCostStepPO/CostAccountingServiceImpl/web/StepCostingController`；`db/migration/V33__cost_carry_methods.sql`；test `CostAccountingIT`(+2)；前端 `cost.ts/StepWorkspace.vue/CostWorkspace.vue`；workpad/project-memory/CLAUDE.md §12.1。
+- **测试**：全反应堆 `mvn -o test` **BUILD SUCCESS**(全单测 + ArchUnit **11/11** 零回归)；**`CostAccountingIT` 真 MySQL 8/8 绿**(`TESTCONTAINERS_RYUK_DISABLED=true`，Flyway 迁至 V33)——含 2 个新 S6h 用例：**定额比例法**(完工82800/在产19200/单价103.5 标答+满分+结转 1405 期末82800 真过账)、**平行结转法**(份额35909.09/8571.43、产成品44480.52/单价444.81 标答+满分+隔离连环错+逐步接口拒平行)。前端 `pnpm --filter @finlab/web build` 绿。
+- **注意**：平行结转法**判分而不过账**(与逐步结转法一致，step 法本无结转凭证；定额比例法走品种法既有 carry-forward 过账)。**Playwright E2E 待隔离实例实跑**(共享 8888 早于 V33/新端点，守"重启需协调"；后端 IT 真库已覆盖两法全链路)。**S6h 闭环就位**。**未提交**(多会话共享树)。
+
+### [TASK-062] 三大列表页前端分页 + 关键字搜索（落实 TASK-060 痛点①）
+- **日期**：2026-06-22 ｜ **类型**：feat（前端操作性 UX）｜ 用户「三个大列表页加前端分页+关键字搜索」
+- **范围**：仅改 3 个 .vue：`portals/admin/AdminAccountSets.vue`、`portals/admin/AdminLogs.vue`、`portals/teacher/TeacherStats.vue`。纯前端内存分页/过滤，不动后端/接口/SDK。
+- **统一模式**：`kw`(搜索词) + `page`(默认1) + `pageSize`；`filtered=computed` 先做关键字 includes 过滤（toLowerCase 不区分大小写），`paged=computed` 再 slice 分页；`el-table :data="paged"`；底部 `el-pagination v-model:current-page="page" :page-size :total="filtered.length" layout="prev,pager,next,total"`；`watch` 过滤条件变化 → `page=1`。
+  - **AdminAccountSets**（pageSize 10）：新增 `<el-input>` 搜索 学生/期间/行业(中文label)/状态。
+  - **AdminLogs**（pageSize 20）：已有过滤区(kw 服务端查/角色/结果/日期)，仅补分页器；`rows`computed 改名 `filtered`，分页叠加在日期前端过滤之上；watch[kw,role,result,dateRange]→page=1；foot 文案 `rows.length`→`filtered.length`。
+  - **TeacherStats**（pageSize 10）：进度看板主表加搜索 实训任务/行业/模式(练习|考核)。注：本页主表是「进度看板」(无逐生学号/姓名列)，故按其实有文本列检索。
+- **类型修复**：`industryLabel[r.industry]` 中 `r.industry` 为 `string|undefined`（TS2538），两处账套/成绩页统一改 `industryLabel[r.industry ?? '']`。此即 TASK-061 提及的两处预存在类型错，本任务一并消除。
+- **测试**：`pnpm --filter @finlab/web build`（vue-tsc 全量类型检查 + vite build）**绿**（仅遗留无关 chunk>500kB 告警）。
+- **未提交**（沿用多会话共享树范式）。
+
+### [TASK-061] 学生工作区操作性优化第二批：禁用按钮 tooltip + 判分后步骤自动推进
+- **日期**：2026-06-22 ｜ **类型**：fix（前端操作性 UX）｜ 用户「workspace 下两项操作性优化」（落实 TASK-060「剩余 UX 痛点」②⑤）
+- **范围**：仅改 `apps/web/src/portals/student/workspace/` 下 .vue；纯展示/导航增强，不动判分逻辑/接口/data-testid/后端。
+- **任务1（禁用按钮加提示）**：对 15 处 `:disabled="!taskId"` 的 `<el-button>`（提交判分/缴款过账/计提过账/完工成本结转/开始填列比率等）追加 `:title="!taskId ? '请先点上方「示例建题」' : ''"`，禁用态原生 tooltip 告知学生为何点不动。StepWorkspace 提交按钮已有 :title，按要求跳过（最终全目录 16 处 title，9 文件）。
+- **任务2（判分后步骤自动推进）**：对 5 个有步骤条（`const cur=ref(0)`+`steps[]`）的工作区 TaxWorkspace/CostWorkspace/CitWorkspace/IitWorkspace/SurtaxWorkspace，在各自 `submit()` 判分成功 `ElMessage.success` 后加 `if (cur.value < steps.length - 1) cur.value++`，提交后自动跳下一步（缴款/计提/结转）。只在判分函数加，缴款/结转函数不动。无步骤条的工作区（StepWorkspace/AuxWorkspace/BatchWorkspace/AnalysisWorkspace 等）跳过任务2。
+- **变更文件（13 个 .vue）**：任务1+2：Tax/Cost/Cit/Iit/Surtax Workspace；仅任务1：Aux/Batch/Analysis Workspace（注：AnalysisWorkspace 虽有 cur/steps，但用户明确列入任务2 跳过名单，故只加 tooltip）。
+- **测试**：`pnpm --filter @finlab/web build` 暴露 **2 个类型错**（`AdminAccountSets.vue:25`、`TeacherStats.vue:24` 的 `industryLabel[r.industry]` 索引 `string|undefined`）——均在 admin/teacher 目录、属共享树里既有 S6h WIP 的预存在错误，**非本次改动且不在 workspace 受限目录内**，未修（守「只改 workspace」边界）；本次 13 个 workspace .vue 经 vue-tsc 无报错。
+- **未提交**（沿用多会话共享树范式）。
+
+### [TASK-060] 全接口落库审计 + 前端错误提示统一友好化（操作性优化第一批）
+- **日期**：2026-06-22 ｜ **类型**：audit + fix（前端操作性）｜ 用户「排查所有接口是否落实到库 + 前端界面操作性优化」
+- **审计结论（三路并行 Explore：后端落库 / 前端占位 / Flyway↔PO 对账）**：
+  - **后端接口落库 ✅ 无缺口**：S0–S11 所有已上线 REST 端点都真调 Mapper insert/update/select 落库、关键操作 @Transactional + 幂等，IT 覆盖；无"写了接口不落库/返回硬编码/空壳 impl/孤儿 Mapper"。MockLlmClient「占位」是测试态正常设计、非生产路径。
+  - **Flyway↔PO ✅ 一致**：V1..V32 版本连续无缺口无重复；63 个 PO ↔ 表一一对应、字段级（含 ALTER 加列）一致，无孤儿表、无缺列。
+  - **唯一真实「未落库」功能 = S6h 留白（已知 backlog P1，非 bug）**：平行结转分步法（`StepCosting.parallelCarryForward`）+ 定额比例法（`CostAccounting` QUOTA_PROPORTION）**只存在于 accounting-core domain 纯 Java 引擎 + 单测**，未进 service/controller/PO/DTO/迁移/前端——学生/教师无任何端点可用、无持久化（印证 TASK-059「只做步7域核心」）。S7g VAT 销项/进项账上取数（backlog P2）同属未做增强轨。
+  - 前端**无空壳页面**；各 Workspace 的 SAMPLE/示例数据是「示例建题」真后端轨的表单初值，非假数据。前端审计提的部分 UX 痛点（AdminCourses 保存不关弹窗 / TeacherAssignments 删除不刷新）经核实**已正确处理**（`load()`/`dialog=false` 已在），属审计推测误报。
+- **前端操作性优化（第一批·全局错误提示）**：发现真实全局缺陷——SDK(openapi-fetch) 失败 `throw error`（对象 `{code,message}`），各页 `ElMessage.error(String(e))`/`err.value=String(e)` 把对象渲染成 **`[object Object]`**；裸 fetch 抛的 Error 则带 `Error:` 前缀。新建 `apps/web/src/shared/utils/apiError.ts` `errMsg(e)`：从 Error / 后端错误体 / 字符串统一提取可读信息，并对 ~25 个高频错误码（VOUCHER_UNBALANCED / EXAM_TASK_LOCKED / TASK_CLOSED / INCOMPATIBLE_DUTIES / COURSE_CODE_DUPLICATE / ASSISTANT_QUOTA_EXCEEDED 等）覆盖更口语化引导，未命中回退后端 message（后端 message 已中文）。
+- **变更文件**：新增 `apps/web/src/shared/utils/apiError.ts`；28 个 .vue 全部把错误提示 `String(e)`→`errMsg(e)` 并加 import（25 个 ElMessage.error 类 + 3 个 admin `err.value=String(e)` 内联显示：AdminAccountSets/AdminHome/AdminTemplates）。无后端改动。
+- **测试**：`pnpm --filter @finlab/web build`（vue-tsc 全量类型检查 + 打包）**绿**（仅遗留无关 chunk>500kB 告警）。纯前端展示层改动、无逻辑/接口变化，未触发后端测试。
+- **剩余 UX 痛点（已编目、待用户定优先级，未做）**：①大列表无分页/搜索（AdminAccountSets/AdminLogs/TeacherStats）②禁用按钮无 tooltip 说明（Workspace `:disabled="!taskId"` 等，el-button 禁用态需 el-tooltip 包裹）③表单字段级实时校验反馈④移动端响应式（VoucherEntry 宽表横向溢出）⑤工作区步骤完成后不自动跳下一步。**未提交**（同既有多会话共享树范式，待协调）。
+
 ### [TASK-059] S6h 成本结转两法 动工——白盒域引擎 + 单测（定额比例法 / 平行结转分步法）
 - **日期**：2026-06-18 ｜ **类型**：feat（留白排期 P1 动工）｜ 用户「直接动工」（跳过完整 grill-me，设计假设记 workpad）
 - **范围**：补 S6 留的两法——①**定额比例法**（完工/在产品划分新方法，挂 `WipValuationMethod`）；②**平行结转分步法**（分步法新方法，挂 `StepCosting`）。本次只做**步7 域核心 TDD**（白盒引擎+单测），plumbing 留后续。

@@ -2,6 +2,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { courseApi, type CourseView } from '@/modules/teaching'
+import { errMsg } from '@/shared/utils/apiError'
 
 // 课程管理（教学组织）：管理员维护课程/班级。真实 CRUD（/api/admin/courses）。
 const rows = ref<CourseView[]>([])
@@ -17,7 +18,7 @@ const statusMeta: Record<string, { label: string; type: 'success' | 'info' }> = 
 
 async function load() {
   loading.value = true
-  try { rows.value = await courseApi.listCourses() } catch (e) { ElMessage.error(String(e)) } finally { loading.value = false }
+  try { rows.value = await courseApi.listCourses() } catch (e) { ElMessage.error(errMsg(e)) } finally { loading.value = false }
 }
 
 function openCreate() {
@@ -42,7 +43,7 @@ async function submit() {
     dialog.value = false
     load()
   } catch (e: any) {
-    ElMessage.error(e?.code === 'COURSE_CODE_DUPLICATE' ? '课程编号已存在' : (e?.message ?? String(e)))
+    ElMessage.error(e?.code === 'COURSE_CODE_DUPLICATE' ? '课程编号已存在' : (e?.message ?? errMsg(e)))
   }
 }
 
@@ -51,7 +52,7 @@ async function remove(row: CourseView) {
     await ElMessageBox.confirm(`确认删除课程「${row.name}」？`, '删除课程', { type: 'warning' })
   } catch { return }
   try { await courseApi.deleteCourse(row.id!); ElMessage.success('已删除'); load() }
-  catch (e) { ElMessage.error(String(e)) }
+  catch (e) { ElMessage.error(errMsg(e)) }
 }
 
 onMounted(load)

@@ -4,6 +4,7 @@
 import { ref, computed, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { assistantApi, TOOL_LABEL } from '@/modules/assistant'
+import { errMsg } from '@/shared/utils/apiError'
 
 const props = defineProps<{
   studentTaskId?: number | null
@@ -72,7 +73,7 @@ async function send() {
       })
   } catch (e) {
     if (!pushed) messages.value.push({ role: 'assistant', content: '助教暂时不可用，请稍后再试。', failed: true })
-    ElMessage.error(String(e instanceof Error ? e.message : e))
+    ElMessage.error(errMsg(e))
   } finally {
     sending.value = false
     streaming.value = false

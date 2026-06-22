@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { trainingApi } from '@/modules/training'
 import { gradingApi, type GradingResultView } from '@/modules/grading'
+import { errMsg } from '@/shared/utils/apiError'
 
 type Row = Awaited<ReturnType<typeof trainingApi.listStudentTasks>>[number]
 const rows = ref<Row[]>([])
@@ -31,7 +32,7 @@ async function viewResult(row: Row) {
     if (!detail.value) { ElMessage.info('该任务尚未判分'); return }
     detailTitle.value = row.title ?? ''
     drawer.value = true
-  } catch (e) { ElMessage.error(String(e)) }
+  } catch (e) { ElMessage.error(errMsg(e)) }
 }
 onMounted(load)
 </script>

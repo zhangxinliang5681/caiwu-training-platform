@@ -10,6 +10,7 @@ import type { GradingResultView } from '@/modules/grading'
 import VoucherEntry from './VoucherEntry.vue'
 import type { Acct } from './F7Dialog.vue'
 import { ChatPanel } from '@/modules/assistant'
+import { errMsg } from '@/shared/utils/apiError'
 
 const session = useSessionStore()
 const setId = ref<number | null>(session.accountSetId)
@@ -72,7 +73,7 @@ async function activate(seed = false) {
     activated.value = true
     ElMessage.success('期初已录入并激活账套')
     cur.value = 2
-  } catch (e) { ElMessage.error(String(e)) }
+  } catch (e) { ElMessage.error(errMsg(e)) }
 }
 
 // —— 账簿报表 ——
@@ -98,7 +99,7 @@ async function doExport(report: string, accountCode?: string) {
   try {
     await accountingApi.exportReport(setId.value, period.value, report, accountCode)
     ElMessage.success('已导出 xlsx')
-  } catch (e) { ElMessage.error(String(e)) } finally { exporting.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { exporting.value = false }
 }
 async function doExportWorkbook() {
   if (!setId.value) return
@@ -106,7 +107,7 @@ async function doExportWorkbook() {
   try {
     await accountingApi.exportWorkbook(setId.value, period.value)
     ElMessage.success('已导出全套账表 xlsx')
-  } catch (e) { ElMessage.error(String(e)) } finally { exporting.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { exporting.value = false }
 }
 
 // —— 用友/金蝶风 业务导航树（左侧；节点点击跳到对应步骤/报表页）——
@@ -159,7 +160,7 @@ async function submit(auto = false) {
     grading.value = (await trainingApi.submitTask(session.taskId)) ?? null
     taskStatus.value = 'GRADED'   // 交卷后助教解锁错题精讲（标准答案工具）
     ElMessage.success(`判分完成：${grading.value?.score} 分`)
-  } catch (e) { ElMessage.error(String(e)) } finally { gradingLoading.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { gradingLoading.value = false }
 }
 
 // —— 计时 / 考核倒计时 ——

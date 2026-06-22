@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { trainingApi } from '@/modules/training'
 import { gradingApi, type StandardLineDto, type GradingResultView } from '@/modules/grading'
 import { assistantApi } from '@/modules/assistant'
+import { errMsg } from '@/shared/utils/apiError'
 
 type Task = Awaited<ReturnType<typeof trainingApi.listTasks>>[number]
 type Submission = Awaited<ReturnType<typeof trainingApi.listTaskSubmissions>>[number]
@@ -36,7 +37,7 @@ async function loadStandard() {
           expectedClosing: s.expectedClosing ?? null, weight: s.weight ?? 10,
         }))
       : [blank()]
-  } catch (e) { ElMessage.error('加载标准答案失败：' + String(e)) } finally { loadingStandard.value = false }
+  } catch (e) { ElMessage.error('加载标准答案失败：' + errMsg(e)) } finally { loadingStandard.value = false }
 }
 
 // —— AI 生成标准答案草稿（BizClaw，仅建议，教师校对后保存才生效）——
@@ -86,7 +87,7 @@ async function save() {
   try {
     await gradingApi.setStandard(taskId.value, body)
     ElMessage.success(`标准答案已保存（${body.length} 条 / 总权重 ${totalWeight()}）`)
-  } catch (e) { ElMessage.error(String(e)) } finally { saving.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { saving.value = false }
 }
 
 // —— 全班作答看板 + 改分 ——
@@ -112,7 +113,7 @@ async function exportGrades() {
   try {
     await trainingApi.exportTaskGrades(taskId.value)
     ElMessage.success('已导出班级成绩单 xlsx')
-  } catch (e) { ElMessage.error(String(e)) } finally { exporting.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { exporting.value = false }
 }
 
 const drawer = ref(false)
@@ -130,7 +131,7 @@ async function openReview(row: Submission) {
     reviewScore.value = detail.value.score ?? null
     reviewComment.value = detail.value.reviewComment ?? ''
     drawer.value = true
-  } catch (e) { ElMessage.error(String(e)) }
+  } catch (e) { ElMessage.error(errMsg(e)) }
 }
 // —— AI 评语建议（填入意见框，教师可改，纯参考）——
 const commenting = ref(false)
@@ -149,7 +150,7 @@ async function applyReview() {
     ElMessage.success('已改分')
     drawer.value = false
     loadSubs()
-  } catch (e) { ElMessage.error(String(e)) }
+  } catch (e) { ElMessage.error(errMsg(e)) }
 }
 
 watch(taskId, () => { loadSubs(); loadStandard() })

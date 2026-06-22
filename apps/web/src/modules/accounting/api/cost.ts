@@ -33,16 +33,20 @@ export interface CostProductDto {
   completedQuantity: number; wipQuantity: number
   materialCompletionRate: number; processingCompletionRate: number
   directMaterial: number; directLabor: number; laborHours: number; machineHours: number; fixedWipCost: number; priorWipCost: number
+  // S6h 定额比例法（仅 wipMethod=QUOTA_PROPORTION 用，缺省 0）
+  completedQuotaMaterial?: number; wipQuotaMaterial?: number
+  completedQuotaHours?: number; wipQuotaHours?: number
 }
 export interface CostTaskDto {
   period: string; title: string; method: string; mode: string; allocationBasis: string; wipMethod: string
   totalOverhead: number; products: CostProductDto[]
 }
 
-/** 完工/在产品划分方法（S6d）→中文。 */
+/** 完工/在产品划分方法（S6d/S6h）→中文。 */
 export const WIP_METHOD_LABEL: Record<string, string> = {
   NOT_COUNT: '不计在产品', EQUIVALENT_UNITS: '约当产量法',
   MATERIAL_ONLY: '在产品按所耗原材料', FIXED_WIP: '在产品按固定成本',
+  QUOTA_PROPORTION: '定额比例法',
 }
 
 /** 制造费用分配标准（S6b）→中文 + 取每产品该标准下的基数。 */
@@ -142,14 +146,29 @@ export interface StepDto {
   name: string
   directMaterial: number; directLabor: number; manufacturingOverhead: number
   completedQuantity: number; wipQuantity: number; wipCompletionRate: number
+  // S6h 平行结转法（仅 method=PARALLEL 用，缺省 0）：广义在产品材料层/加工层约当产量
+  broadWipMaterialEquiv?: number; broadWipProcessingEquiv?: number
 }
-export interface StepTaskDto { period: string; title: string; mode: string; steps: StepDto[] }
+// method: SEQUENTIAL（逐步结转，缺省）/ PARALLEL（平行结转，S6h）；finishedGoodsQuantity 仅平行结转法用。
+export interface StepTaskDto {
+  period: string; title: string; mode: string; steps: StepDto[]
+  method?: string; finishedGoodsQuantity?: number
+}
 export interface StepStepView {
   name: string; transferIn: number; stepCost: number; totalPool: number
   finishedCost: number; wipCost: number; unitTransfer: number
 }
 export interface StepResultView {
   steps: StepStepView[]; finishedGoodsCost: number; finishedUnitCost: number
+  expectedAnswers: Record<string, number>
+}
+// S6h 平行结转法标准答案视图
+export interface ParallelStepView {
+  name: string; toFinishedMaterial: number; toFinishedProcessing: number
+  toFinishedShare: number; broadWipCost: number
+}
+export interface ParallelResultView {
+  steps: ParallelStepView[]; finishedGoodsCost: number; finishedUnitCost: number
   expectedAnswers: Record<string, number>
 }
 
@@ -159,6 +178,9 @@ export const createStepTask = (setId: number, dto: StepTaskDto): Promise<{ id: n
   req(stepRoot(setId), 'POST', dto)
 export const stepStandardAnswer = (setId: number, taskId: number): Promise<StepResultView> =>
   req(`${stepRoot(setId)}/${taskId}/standard-answer`)
+/** S6h 平行结转法标准答案。 */
+export const parallelStandardAnswer = (setId: number, taskId: number): Promise<ParallelResultView> =>
+  req(`${stepRoot(setId)}/${taskId}/parallel-standard-answer`)
 export const submitStepAnswer = (setId: number, taskId: number, answer: Record<string, number>, idempotencyKey?: string): Promise<CostSubmitView> =>
   req(`${stepRoot(setId)}/${taskId}/submissions`, 'POST', answer, idempotencyKey)
 
@@ -178,6 +200,15 @@ export function stepLineLabel(key: string): string {
   if (key === 'FINISHED_UNIT') return '产成品单位成本'
   const [k, name] = key.split(':')
   const m: Record<string, string> = { TRANSFER: '上步转入', FINISHED: '本步完工(转出)', WIP: '月末在产品', UNIT: '单位结转成本' }
+  return `${name} · ${m[k] ?? k}`
+}
+
+/** S6h 平行结转法判分键→中文（STEP_FINISHED/STEP_WIP:步名 + FINISHED_GOODS/FINISHED_UNIT）。 */
+export function parallelLineLabel(key: string): string {
+  if (key === 'FINISHED_GOODS') return '产成品总成本'
+  if (key === 'FINISHED_UNIT') return '产成品单位成本'
+  const [k, name] = key.split(':')
+  const m: Record<string, string> = { STEP_FINISHED: '本步计入产成品份额', STEP_WIP: '本步留存广义在产品' }
   return `${name} · ${m[k] ?? k}`
 }
 

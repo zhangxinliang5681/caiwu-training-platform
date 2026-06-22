@@ -6,6 +6,7 @@ import { ElMessage } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { accountingApi } from '@/modules/accounting'
 import { analysisApi } from '@/modules/analysis'
+import { errMsg } from '@/shared/utils/apiError'
 
 const session = useSessionStore()
 const setId = ref<number | null>(session.accountSetId)
@@ -92,7 +93,7 @@ async function ensureSetAndTask() {
     taskId.value = t.id
     ElMessage.success(`题目已就绪（任务 #${t.id}）`)
     cur.value = 1
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 // S8a-2 账上取数建题：从本账套（已记账账簿）自动归集报表项，带出后建题。发展能力对比项需多期，保留样题默认值。
@@ -108,7 +109,7 @@ async function prefillAndTask() {
     taskId.value = t.id
     ElMessage.success(`已从账上取数建题（任务 #${t.id}）`)
     cur.value = 1
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 async function submit() {
@@ -120,7 +121,7 @@ async function submit() {
     result.value = await analysisApi.submitAnalysisAnswer(setId.value!, taskId.value, payload, crypto.randomUUID())
     if (mode.value === 'PRACTICE') standard.value = await analysisApi.analysisStandardAnswer(setId.value!, taskId.value)
     ElMessage.success(`判分完成：${money(result.value.score)} 分`)
-  } catch (e) { ElMessage.error(String(e)) } finally { busy.value = false }
+  } catch (e) { ElMessage.error(errMsg(e)) } finally { busy.value = false }
 }
 
 onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId })
@@ -179,7 +180,7 @@ onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId }
         <section v-show="steps[cur].key === 'report'">
           <div class="op-h">阅读左侧报表资料，确认数据后进入「比率填列·判分」。</div>
           <p class="legend">本题为<b>手工录入轨</b>——报表数据由教师给定；后续 S8a-2 支持从本账套账上自动取数预填。</p>
-          <el-button type="primary" size="small" :disabled="!taskId" @click="cur = 1">开始填列比率 ›</el-button>
+          <el-button type="primary" size="small" :disabled="!taskId" :title="!taskId ? '请先点上方「示例建题」' : ''" @click="cur = 1">开始填列比率 ›</el-button>
         </section>
 
         <section v-show="steps[cur].key === 'analyze'">
@@ -205,7 +206,7 @@ onMounted(() => { if (session.accountSetId) setId.value = session.accountSetId }
           </template>
 
           <div class="op-foot">
-            <el-button type="primary" size="small" :disabled="!taskId" @click="submit">提交判分</el-button>
+            <el-button type="primary" size="small" :disabled="!taskId" :title="!taskId ? '请先点上方「示例建题」' : ''" @click="submit">提交判分</el-button>
             <span v-if="result" class="score">得分 <b>{{ money(result.score) }}</b> / 100（{{ result.earnedWeight }}/{{ result.totalWeight }} 项）</span>
           </div>
 
